@@ -14,6 +14,13 @@ import {
 import { getPart, relatedIdsOf } from '../store/catalog';
 import { useShowroom } from '../store/useShowroom';
 import {
+  AXLE_CARRIED,
+  SWINGARM_ID,
+  axleOffset,
+  stepSuspension,
+  swingarmQuaternion,
+} from './kinematics';
+import {
   consumeScanRequest,
   explodeState,
   partRegistry,
@@ -32,6 +39,9 @@ const CLICK_SLOP_PX = 5;
 const parentQuat = new Quaternion();
 const parentScale = new Vector3();
 const parentPos = new Vector3();
+const travelQuat = new Quaternion();
+const axleShift = new Vector3();
+const carried = new Vector3();
 
 function isUnder(object: Object3D, root: Object3D): boolean {
   for (let o: Object3D | null = object; o; o = o.parent) if (o === root) return true;
@@ -80,15 +90,23 @@ function scan(root: Group): void {
     });
 
     const explodeLocal = new Vector3(...part.explode_vector);
+    const parentInverse = new Quaternion();
+    const scale = new Vector3(1, 1, 1);
     if (object.parent) {
       object.parent.matrixWorld.decompose(parentPos, parentQuat, parentScale);
-      explodeLocal.applyQuaternion(parentQuat.invert()).divide(parentScale);
+      parentInverse.copy(parentQuat).invert();
+      scale.copy(parentScale);
+      explodeLocal.applyQuaternion(parentInverse).divide(scale);
     }
 
     partRegistry.set(part.id, {
       part,
       object,
       basePosition: object.position.clone(),
+      baseQuaternion: object.quaternion.clone(),
+      parentInverse,
+      parentScale: scale,
+      compiled: object.userData.devProxy !== true,
       explodeLocal,
       restBox: new Box3().setFromObject(object),
       materials,
@@ -100,6 +118,9 @@ function scan(root: Group): void {
   }
 
   // New geometry (first frame, or a GLB replacing the proxy): re-frame the selection on it.
+  // The suspension demo needs the compiled swingarm: its node origin is the pivot axis.
+  useShowroom.getState().setDemoReady('suspension', partRegistry.get(SWINGARM_ID)?.compiled === true);
+
   if (found.length && useShowroom.getState().selectedId) {
     useShowroom.setState((state) => ({ focusNonce: state.focusNonce + 1 }));
   }
@@ -166,7 +187,7 @@ export function PartsRig({ children }: { children: ReactNode }) {
     if (!group) return;
     if (consumeScanRequest()) scan(group);
 
-    const { selectedId, hoveredId, viewMode, explode, activeSubsystems } = useShowroom.getState();
+    const { selectedId, hoveredId, viewMode, explode, activeSubsystems, demos, demoReady } = useShowroom.getState();
     const related = relatedIdsOf(selectedId);
     const driver = getPartVisualDriver();
     const delta = Math.min(dt, 0.1);
@@ -180,10 +201,25 @@ export function PartsRig({ children }: { children: ReactNode }) {
     );
     if (Math.abs(explodeState.amount) < 1e-4) explodeState.amount = 0;
 
+    // Rear suspension: the swingarm turns about its pivot and the axle-mounted parts ride with it.
+    const travel = stepSuspension(demos.suspension && demoReady.suspension, delta);
+    if (travel > 0) {
+      swingarmQuaternion(travel, travelQuat);
+      axleOffset(travel, axleShift);
+    }
+
     for (const record of partRegistry.values()) {
       record.object.position
         .copy(record.basePosition)
         .addScaledVector(record.explodeLocal, explodeState.amount);
+      if (record.part.id === SWINGARM_ID && record.compiled) {
+        record.object.quaternion.copy(record.baseQuaternion);
+        if (travel > 0) record.object.quaternion.multiply(travelQuat);
+      } else if (travel > 0 && AXLE_CARRIED.has(record.part.id)) {
+        record.object.position.add(
+          carried.copy(axleShift).applyQuaternion(record.parentInverse).divide(record.parentScale),
+        );
+      }
 
       record.pickable = activeSubsystems.includes(record.part.subsystem);
       const target = targetsFor(record, selectedId, hoveredId, related, viewMode === 'isolate', pulse);
