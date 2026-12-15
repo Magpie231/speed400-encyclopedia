@@ -4,6 +4,7 @@ The two scripts must agree on what "correct" means, so the targets live here onc
 """
 from __future__ import annotations
 
+import math
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,14 @@ from scipy import signal
 SR = 48_000
 ROOT = Path(__file__).resolve().parents[2]
 ASSET_DIR = ROOT / "src" / "app" / "audio" / "assets"
+
+# Drivetrain Spin in the viewer: 0.85 m/s at the rear tyre (rolling radius 0.3059 m) on a
+# 43-tooth sprocket. Mirrors DRIVE_SPEED_MPS in src/app/drivetrain.ts.
+DRIVE_SPEED_MPS = 0.85
+REAR_ROLLING_RADIUS_M = 0.3059
+REAR_SPROCKET_TEETH = 43
+WHEEL_REV_PER_S = DRIVE_SPEED_MPS / (2 * math.pi * REAR_ROLLING_RADIUS_M)
+DRIVE_LOOP_WHEEL_TURNS = 3
 
 LUFS_TARGET = -16.0
 TRUE_PEAK_CEILING_DB = -1.5  # mastering ceiling, measured 4x oversampled before encoding
@@ -49,7 +58,8 @@ ASSETS: dict[str, Asset] = {
         Asset("tr400_rev_blip", 3.2),
         Asset("ignition_key_on", 2.4),
         Asset("susp_fork_damping", 3.0, loop=True),
-        Asset("drivetrain_xring_spin", 6.0, loop=True),
+        # Three wheel turns, rounded to a whole number of samples.
+        Asset("drivetrain_xring_spin", round(DRIVE_LOOP_WHEEL_TURNS / WHEEL_REV_PER_S * SR) / SR, loop=True),
         Asset("ui_hover", 0.012, master="peak", peak_db=-9.0, codec="opus"),
         Asset("ui_select", 0.025, master="peak", peak_db=-4.0, codec="opus"),
         Asset("ui_explode_detent", 0.018, master="peak", peak_db=-6.0, codec="opus"),

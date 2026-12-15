@@ -27,7 +27,7 @@ import sys
 import numpy as np
 from scipy import ndimage, signal
 
-from sfx_common import ASSET_DIR, ASSETS, LUFS_TARGET, SR, TRUE_PEAK_CEILING_DB, Asset, as_2d, db, decode, lufs, oversampled_abs, true_peak_db
+from sfx_common import ASSET_DIR, ASSETS, DRIVE_LOOP_WHEEL_TURNS, REAR_SPROCKET_TEETH, LUFS_TARGET, SR, TRUE_PEAK_CEILING_DB, Asset, as_2d, db, decode, lufs, oversampled_abs, true_peak_db
 
 FIRE_PHASE = 0.35  # where in each 720-degree cycle the exhaust pulse lands; keeps t = 0 in a quiet part
 
@@ -267,29 +267,34 @@ def susp_fork_damping(spec: Asset) -> np.ndarray:
 
 
 def drivetrain_xring_spin(spec: Asset) -> np.ndarray:
-    """Chain rollers seating on the sprockets, and the tyre turning, at showroom speed.
+    """Chain rollers seating on the sprockets, and the wheel turning, at the viewer's speed.
 
-    Rear wheel at 2.5 rev/s with the 43-tooth sprocket gives 107.5 engagements a second.
-    Six seconds holds 645 of them: 15 wheel turns and 43 turns of the 15-tooth sprocket,
-    so both once-per-turn variations close exactly at the loop point.
+    The viewer rolls the rear tyre at 0.85 m/s: 0.442 wheel turns a second, so the 43-tooth
+    sprocket takes up about 19 links a second. The loop is three wheel turns, 129 links.
+    The runtime plays it at the gear's fraction of full speed, which keeps one click per
+    tooth while the wheel runs up and coasts down.
     """
     rng = seeded(spec.name)
     n = spec.samples
     out = np.zeros(n)
-    clicks = 645
-    for k in range(clicks):
-        rear = 1 + 0.18 * np.sin(2 * np.pi * k / 43)  # sprocket run-out, once per wheel turn
-        front = 1 + 0.12 * np.sin(2 * np.pi * k / 15 + 1.0)
-        level = rear * front * rng.uniform(0.75, 1.25)
+    links = DRIVE_LOOP_WHEEL_TURNS * REAR_SPROCKET_TEETH
+    pitch = spec.seconds / links
+    for k in range(links):
+        run_out = 1 + 0.2 * np.sin(2 * np.pi * k / REAR_SPROCKET_TEETH)  # once per wheel turn
         shift = 1 + rng.uniform(-0.03, 0.03)
-        roller = modal_strike(0.012, [(3300 * shift, 0.0013, 1.0), (5600 * shift, 0.0009, 0.6), (8200 * shift, 0.0006, 0.3), (1250, 0.002, 0.5)], rng)
-        add_at(out, (k + rng.uniform(-0.04, 0.04)) * spec.seconds / clicks, level * roller, True)
+        # Roller seating in the rear sprocket: steel on steel, damped by the X-ring grease.
+        rear = modal_strike(0.014, [(3300 * shift, 0.0015, 1.0), (5600 * shift, 0.001, 0.55), (8200 * shift, 0.0007, 0.25), (1250, 0.0024, 0.6)], rng)
+        add_at(out, (k + rng.uniform(-0.03, 0.03)) * pitch, run_out * rng.uniform(0.8, 1.2) * rear, True)
+        # The same link meeting the countershaft sprocket, half a pitch later: smaller, duller.
+        front = modal_strike(0.012, [(2500 * shift, 0.0016, 1.0), (4300 * shift, 0.001, 0.4), (980, 0.0026, 0.7)], rng)
+        add_at(out, (k + 0.5 + rng.uniform(-0.04, 0.04)) * pitch, 0.45 * rng.uniform(0.8, 1.2) * front, True)
     out /= rms(out)
 
-    wheel = 2 * np.pi * 2.5 * t_axis(n)
+    wheel = 2 * np.pi * DRIVE_LOOP_WHEEL_TURNS * t_axis(n) / spec.seconds
     whir = spectral_noise(n, rng, lambda f: band_shape(f, 600, 2600, 1.5)) * (1 + 0.15 * np.sin(wheel))
-    hum = spectral_noise(n, rng, lambda f: band_shape(f, 70, 190, 2)) * (1 + 0.25 * np.sin(wheel + 0.7))
-    return 0.55 * out + 0.4 * whir + 0.75 * hum
+    drag = spectral_noise(n, rng, lambda f: band_shape(f, 2200, 5200, 1.5)) * np.clip(np.sin(wheel + 2.1), 0, 1) ** 2  # pads brushing the disc
+    hum = spectral_noise(n, rng, lambda f: band_shape(f, 70, 190, 2)) * (1 + 0.25 * np.sin(wheel + 0.7))  # tyre and bearings
+    return 0.6 * out + 0.16 * whir + 0.07 * drag + 0.3 * hum
 
 
 # ---------------------------------------------------------------------------- UI foley

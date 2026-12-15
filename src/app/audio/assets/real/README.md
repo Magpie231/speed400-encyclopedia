@@ -12,7 +12,7 @@ Accepted: `.ogg`, `.opus`, `.wav`, `.flac`, `.mp3`, `.m4a`.
 | `tr400_rev_blip` | One-shot. Starts and ends at idle; the idle loop is ducked while it plays. |
 | `ignition_key_on` | One-shot: key, relay, fuel-pump prime. |
 | `susp_fork_damping` | Seamless loop of steady damper hiss; level and tone are driven by suspension speed. |
-| `drivetrain_xring_spin` | Seamless loop at steady wheel speed; pitch follows the spin-up and spin-down. |
+| `drivetrain_xring_spin` | Seamless loop at the viewer's full spin: rear tyre at 0.85 m/s, about 19 chain links a second. It is played at the gear's fraction of that speed, so any other recorded speed drifts against the picture. |
 | `ui_hover`, `ui_select`, `ui_explode_detent`, `ui_focus_sweep` | Short one-shots. |
 | `studio_room_ir` | Stereo impulse response for the room, without the direct sound. |
 

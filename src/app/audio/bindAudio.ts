@@ -1,4 +1,5 @@
 import { useShowroom } from '../../store/useShowroom';
+import { drivetrainState } from '../drivetrain';
 import { suspensionState } from '../kinematics';
 import { audioEngine } from './AudioEngine';
 
@@ -30,10 +31,11 @@ export function bindAudio(): () => void {
     audioEngine.setLevel(level());
     audioEngine.setIdle(state.engineIdle);
     audioEngine.setSuspension(state.demos.suspension);
-    audioEngine.setDrivetrain(state.demos.drivetrain);
+    audioEngine.setDrivetrain(state.drivetrainSpin);
   };
   for (const type of GESTURES) window.addEventListener(type, unlock, true);
   audioEngine.setTravelSource(() => suspensionState.travel);
+  audioEngine.setSpinSource(() => drivetrainState.speed);
 
   let lastHover = 0;
   let lastDetent = 0;
@@ -58,7 +60,7 @@ export function bindAudio(): () => void {
     // The sound starts with the key; the lights and instruments follow at its relay click.
     if (state.ignitionKey !== previous.ignitionKey) audioEngine.setIgnition(state.ignitionKey);
     if (state.demos.suspension !== previous.demos.suspension) audioEngine.setSuspension(state.demos.suspension);
-    if (state.demos.drivetrain !== previous.demos.drivetrain) audioEngine.setDrivetrain(state.demos.drivetrain);
+    if (state.drivetrainSpin !== previous.drivetrainSpin) audioEngine.setDrivetrain(state.drivetrainSpin);
     if (state.engineIdle !== previous.engineIdle) audioEngine.setIdle(state.engineIdle);
   });
 

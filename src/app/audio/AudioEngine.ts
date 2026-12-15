@@ -82,12 +82,12 @@ class AudioEngine {
   private drivetrainOn = false;
   private idleDuckedUntil = 0;
 
-  private spin = 0;
   private forkSpeed = 0;
   private lastTravel = 0;
   private lastTick = 0;
   private frame = 0;
   private readTravel: () => number = () => 0;
+  private readSpin: () => number = () => 0;
 
   get unlocked(): boolean {
     return this.ctx !== null;
@@ -148,6 +148,11 @@ class AudioEngine {
   setLevel(level: number): void {
     this.level = level;
     if (this.ctx) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, 0.02);
+  }
+
+  /** Where the drivetrain's speed (0..1 of full spin) is read from each frame. */
+  setSpinSource(read: () => number): void {
+    this.readSpin = read;
   }
 
   /** Where the suspension demo's travel fraction (0..1) is read from each frame. */
@@ -272,7 +277,7 @@ class AudioEngine {
       }
     }
 
-    if (this.suspensionOn || this.drivetrainOn || this.spin > 0 || this.forkSpeed > 0) this.startTicking();
+    if (this.suspensionOn || this.drivetrainOn || this.readSpin() > 0 || this.forkSpeed > 0) this.startTicking();
   }
 
   // ------------------------------------------------- per-frame motion-driven sounds
@@ -309,17 +314,16 @@ class AudioEngine {
       fork.filter!.frequency.setTargetAtTime(650 + (compressing ? 2300 : 1700) * this.forkSpeed, now, 0.03);
     }
 
-    // Drivetrain: the chain and wheel take a moment to spin up, longer to coast down.
-    const target = this.drivetrainOn ? 1 : 0;
-    const rate = target > this.spin ? 1 / 1.3 : 1 / 2.4;
-    this.spin = target > this.spin ? Math.min(target, this.spin + rate * dt) : Math.max(target, this.spin - rate * dt);
-    const chain = this.spin > 0 || this.loops.has('drivetrain_xring_spin') ? this.loop('drivetrain_xring_spin') : null;
+    // Drivetrain: the loop is recorded at full spin, so playing it at the gear's current
+    // fraction of that speed keeps one click per tooth through spin-up and coast-down.
+    const spin = this.readSpin();
+    const chain = spin > 0 || this.loops.has('drivetrain_xring_spin') ? this.loop('drivetrain_xring_spin') : null;
     if (chain) {
-      chain.source.playbackRate.setTargetAtTime(0.3 + 0.7 * this.spin, now, 0.03);
-      chain.gain.gain.setTargetAtTime(LEVEL.chain * this.spin ** 1.3, now, 0.03);
+      chain.source.playbackRate.setTargetAtTime(Math.max(spin, 0.02), now, 0.015);
+      chain.gain.gain.setTargetAtTime(LEVEL.chain * spin ** 0.7, now, 0.03);
     }
 
-    return this.suspensionOn || this.drivetrainOn || this.spin > 0 || this.forkSpeed > 0;
+    return this.suspensionOn || this.drivetrainOn || spin > 0 || this.forkSpeed > 0;
   }
 }
 
