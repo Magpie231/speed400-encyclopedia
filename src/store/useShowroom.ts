@@ -37,6 +37,12 @@ interface ShowroomState {
    * instrument rig follows) comes on a moment after the key, at the relay click.
    */
   ignitionKey: boolean;
+  /**
+   * Drivetrain Spin switch. `demos.drivetrain` stays false: the pipeline's built-in driver
+   * reads that flag and would spin the gear at a fixed speed with no run-up, on top of the
+   * viewer's own driver (src/app/runningGearDriver.ts).
+   */
+  drivetrainSpin: boolean;
   /** The mechanical systems map panel. */
   mapOpen: boolean;
   /** Photo mode: every HUD panel hidden, no selection accents. */
@@ -126,6 +132,7 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   demos: NO_DEMOS,
   demoReady: NO_DEMOS,
   ignitionKey: false,
+  drivetrainSpin: false,
   mapOpen: false,
   photoMode: false,
   ...storedAudio(),
@@ -206,6 +213,7 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   toggleMap: () => set({ mapOpen: !get().mapOpen, focusNonce: get().focusNonce + 1 }),
   setPhotoMode: (photoMode) => set({ photoMode, focusNonce: get().focusNonce + 1 }),
   toggleDemo: (key) => {
+    if (key === 'drivetrain') return set({ drivetrainSpin: !get().drivetrainSpin });
     if (key !== 'ignition') return set({ demos: { ...get().demos, [key]: !get().demos[key] } });
     // Key first, electrics at the relay click; key off kills both at once.
     window.clearTimeout(relayTimer);
