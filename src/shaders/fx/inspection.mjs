@@ -1,3 +1,4 @@
+import { frontEnd } from './frontEnd.mjs'
 import * as T from 'three'
 
 const zero = new T.Vector3()
@@ -59,9 +60,15 @@ export function patchSurface(mat, releaseHardware = false) {
     span: uniform(new T.Vector2(0, 1)),
     clock: uniform(0),
   }
+  const guide = mat.name === 'DRL'
+  const display = mat.name === 'LCD'
+  if (guide) u.warmup = { value: 1 }
   // Alpha hashing keeps an opaque depth buffer for intersecting ghosts.
   mat.alphaHash = true
-  mat.customProgramCacheKey = () => cacheKey + (releaseHardware ? '-inspection-rig' : '-inspection')
+  mat.customProgramCacheKey = () =>
+    cacheKey +
+    (guide ? '-guide' : display ? '-lcd' : '') +
+    (releaseHardware ? '-inspection-rig' : '-inspection')
   mat.onBeforeCompile = (s, r) => {
     previous.call(mat, s, r)
     Object.assign(s.uniforms, u)
@@ -98,6 +105,30 @@ export function patchSurface(mat, releaseHardware = false) {
         outgoingLight+=vec3(1.,.43,.1)*nearby*edge*.8;
         #include <opaque_fragment>`,
         )
+    if (guide) {
+      s.vertexShader =
+        'varying float guideX;\n' +
+        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n guideX=position.x;')
+      s.fragmentShader =
+        'varying float guideX; uniform float warmup;\n' +
+        s.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+         totalEmissiveRadiance *= 1.-smoothstep(warmup-.06,warmup,.93*abs(guideX)/.079);`,
+        )
+    }
+    if (display) {
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+         #ifdef USE_EMISSIVEMAP
+           vec2 grid=vEmissiveMapUv*1024.;
+           float strength=1.-smoothstep(.18,.5,max(fwidth(grid.x),fwidth(grid.y)));
+           vec2 cell=smoothstep(vec2(.0),vec2(.12),fract(grid));
+           totalEmissiveRadiance *= mix(1.,.82+.18*cell.x*cell.y,strength);
+         #endif`,
+      )
+    }
   }
   mat.needsUpdate = true
   return u
@@ -149,7 +180,12 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
     const id = mesh.name,
       record = records.get(id)
     const vector = new T.Vector3(...(record?.explode_vector ?? delta[id] ?? zero.toArray()))
+    const attached = []
+    mesh.traverse((child) => {
+      if (child !== mesh && child.userData.parentPart === id) attached.push(surface(child, rig?.[child.name]))
+    })
     parts.set(id, {
+      attached,
       mesh,
       ...surface(mesh, rig?.[id]),
       home: mesh.position.clone(),
@@ -158,6 +194,8 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
       lead: /COVER|FENDER|PANEL/.test(id),
     })
   })
+  const light = parts.get('PART_LIGHTING_HEADLIGHT_LED')
+  const front = frontEnd((id) => parts.get(id)?.mesh, light?.attached.find((a) => a.u.warmup)?.u.warmup)
   let selected = null,
     isolate = false,
     explode = 0,
@@ -198,6 +236,9 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
     suspension(amount) {
       compression = T.MathUtils.clamp(amount, 0, 1)
     },
+    keyOff() {
+      ignition = -1
+    },
     keyOn() {
       ignition = time
     },
@@ -220,20 +261,22 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
         u.sweep.value = active ? Math.min(1, (time - started) / 0.7) : 1
         u.clock.value = time
         u.lift.value = 0.029 * ease(x, 0, 0.44)
-        mesh.position
-          .copy(p.home)
-          .addScaledVector(p.vector, p.lead ? ease(x, 0.04, 0.77) : ease(x, 0.19, 1))
+        for (const child of p.attached) {
+          for (const k of ['nearby', 'rim', 'ghost', 'sweep', 'clock', 'lift']) child.u[k].value = u[k].value
+        }
+        mesh.position.copy(p.home).addScaledVector(p.vector, p.lead ? ease(x, 0.04, 0.77) : ease(x, 0.19, 1))
         if (mesh.name === 'PART_CHASSIS_SWINGARM_ALU')
           mesh.quaternion
             .copy(p.rest)
             .multiply(new T.Quaternion().setFromAxisAngle(unitX, travelAngle(compression)))
       }
+      front?.update(ignition < 0 ? -1 : time - ignition, compression)
       for (const link of links) link.update(time)
       const rake = (24.6 * Math.PI) / 180
       for (const [o, base] of forks)
         o.position
           .copy(base)
-          .addScaledVector(new T.Vector3(0, Math.cos(rake), -Math.sin(rake)), compression * 0.11)
+          .addScaledVector(new T.Vector3(0, Math.cos(rake), -Math.sin(rake)), compression * 0.14)
       if (demo.shock) demo.shock.scale.y = shock * (1 - 0.17 * compression)
       for (const [o, q, r] of wheels)
         o.quaternion.copy(q).multiply(new T.Quaternion().setFromAxisAngle(unitX, distance / r))
@@ -256,6 +299,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
     },
     dispose() {
       clear()
+      front?.dispose()
       for (const [node, base] of forks) node.position.copy(base)
       for (const [node, q] of wheels) node.quaternion.copy(q)
       if (demo.shock) demo.shock.scale.y = shock
@@ -267,6 +311,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
       for (const p of parts.values()) {
         p.mesh.position.copy(p.home)
         p.mesh.quaternion.copy(p.rest)
+        for (const child of p.attached) child.dispose()
         p.dispose()
       }
     },

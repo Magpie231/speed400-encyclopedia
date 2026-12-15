@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const draco = require('draco3d')
-const { model: target, textures, work, powertrain } = require('./asset.cjs')
+const { model: target, textures, work, powertrain, front } = require('./asset.cjs')
 const src = fs.readFileSync(work + 'source.glb')
 const end = 20 + src.readUInt32LE(12)
 const g = JSON.parse(src.subarray(20, end))
@@ -45,9 +45,24 @@ async function compile() {
       enc = new m.Encoder()
     const ids = new Uint32Array(data(g.accessors[p.indices]))
     builder.AddFacesToMesh(model, ids.length / 3, ids)
+    const streams = Object.fromEntries(
+      Object.entries(p.attributes).map(([key, id]) => [key, data(g.accessors[id])]),
+    )
+    // MikkTSpace may cancel exactly at the poles of small chamfer returns.
+    // Complete their tangent frames with a perpendicular to the exported normal.
+    const t = streams.TANGENT
+    for (let i = 0; i < t.length; i += 4) {
+      if (Math.hypot(t[i], t[i + 1], t[i + 2]) > 0) continue
+      const [x, y, z] = streams.NORMAL.subarray((i * 3) / 4, (i * 3) / 4 + 3)
+      const axis = Math.abs(z) < 0.9 ? [-y, x, 0] : [0, -z, y]
+      t.set(
+        axis.map((v) => v / Math.hypot(...axis)),
+        i,
+      )
+    }
     for (const [name, id] of Object.entries(p.attributes)) {
       const a = g.accessors[id],
-        values = data(a)
+        values = streams[name]
       const kind = {
         POSITION: m.POSITION,
         NORMAL: m.NORMAL,
@@ -64,11 +79,17 @@ async function compile() {
       enc.SetAttributeQuantization(kind, { POSITION: 19, NORMAL: 13, TEXCOORD_0: 17, TANGENT: 15 }[name])
     }
     enc.SetSpeedOptions(4, 4)
-    // Sequential encoding preserves the exported vertex/index counts and seam splits.
+    // Sequential encoding preserves face order and attribute seams.
     enc.SetEncodingMethod(m.MESH_SEQUENTIAL_ENCODING)
     const encoded = new m.DracoInt8Array()
+    enc.SetTrackEncodedProperties(true)
     const n = enc.EncodeMeshToDracoBuffer(model, encoded)
     assert(n > 0)
+    // Draco coalesces identical vertex attributes even with sequential faces.
+    const points = enc.GetNumberOfEncodedPoints()
+    assert(points > 0 && points <= g.accessors[p.attributes.POSITION].count)
+    for (const a of Object.values(p.attributes)) g.accessors[a].count = points
+    g.accessors[p.indices].max = [points - 1]
     const bytes = Buffer.alloc(n)
     for (let i = 0; i < n; i++) bytes[i] = encoded.GetValue(i)
     p.extensions = { KHR_draco_mesh_compression: { bufferView: attach(bytes), attributes } }
@@ -111,6 +132,46 @@ async function compile() {
       iridescenceIor: 1.4,
       iridescenceTexture: { index: 3 },
       iridescenceThicknessMaximum: 330,
+    }
+  }
+  if (front) {
+    g.materials[0].name = 'Anodized gold / chrome / switchgear'
+    g.extensionsUsed.push(
+      'KHR_materials_transmission',
+      'KHR_materials_ior',
+      'KHR_materials_emissive_strength',
+    )
+    const scene = g.scenes[g.scene]
+    for (const [i, node] of g.nodes.entries()) {
+      const parent = node.extras.parentPart
+      if (!parent) continue
+      const root = g.nodes.find((n) => n.name === parent)
+      ;(root.children ??= []).push(i)
+      node.translation = node.translation.map((v, j) => v - root.translation[j])
+      scene.nodes = scene.nodes.filter((j) => j !== i)
+      const name = node.name
+      let mat
+      if (name === 'Lens' || name === 'GaugeGlass') {
+        const lens = name === 'Lens'
+        mat = {
+          name,
+          pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: lens ? 0.045 : 0.083 },
+          extensions: {
+            KHR_materials_transmission: { transmissionFactor: 0.99 },
+            KHR_materials_ior: { ior: lens ? 1.52 : 1.38 },
+          },
+        }
+      } else if (name === 'DRL' || name === 'LCD') {
+        const led = name === 'DRL'
+        mat = {
+          name,
+          pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.36 },
+          emissiveFactor: led ? [0.76, 0.91, 1] : [0.86, 0.96, 1],
+          emissiveTexture: led ? undefined : { index: 0 },
+          extensions: { KHR_materials_emissive_strength: { emissiveStrength: led ? 4.8 : 0.85 } },
+        }
+      }
+      if (mat) g.meshes[node.mesh].primitives[0].material = g.materials.push(mat) - 1
     }
   }
   g.buffers = [{ byteLength: size }]
