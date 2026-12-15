@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { showroom, type ShowroomController } from '../shaders/showroom.mjs';
 import { useShowroom } from '../store/useShowroom';
 import { partRegistry } from './partRegistry';
-import { poseRunningGear } from './runningGearDriver';
+import { drivetrainState } from './drivetrain';
 import { setFrameRenderer } from './snapshot';
 
 /**
@@ -21,23 +21,6 @@ export function ShowroomFx({ url, onFail }: { url: string; onFail: () => void })
   const size = useThree((state) => state.size);
   const controller = useRef<ShowroomController | null>(null);
   const focused = useRef<string | null>(null);
-  const posePending = useRef(false);
-
-  // The showroom updates the pipeline's rigs inside render(), just before it draws. The
-  // running gear's spin has to be applied after that and before the first draw, and the
-  // scene's onBeforeRender is the one point in between.
-  useEffect(() => {
-    const previous = scene.onBeforeRender;
-    scene.onBeforeRender = function (...args) {
-      previous.apply(this, args);
-      if (!posePending.current) return; // later passes of the same frame
-      posePending.current = false;
-      poseRunningGear(true);
-    };
-    return () => {
-      scene.onBeforeRender = previous;
-    };
-  }, [scene]);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,10 +35,7 @@ export function ShowroomFx({ url, onFail }: { url: string; onFail: () => void })
         const { width, height } = gl.domElement.getBoundingClientRect();
         created.resize(width, height);
         controller.current = created;
-        setFrameRenderer(() => {
-          posePending.current = true;
-          created.render(0);
-        });
+        setFrameRenderer(() => created.render(0, drivetrainState.speed));
       },
       (error: unknown) => {
         console.error('[speed400] showroom failed to start, using the procedural studio', error);
@@ -80,7 +60,6 @@ export function ShowroomFx({ url, onFail }: { url: string; onFail: () => void })
   // Priority 1: runs after every simulation step and replaces R3F's default render.
   useFrame((state, dt) => {
     const active = controller.current;
-    posePending.current = true;
     if (!active) return state.gl.render(state.scene, state.camera);
 
     // Depth of field tracks the selected part (once its geometry is registered).
@@ -91,7 +70,8 @@ export function ShowroomFx({ url, onFail }: { url: string; onFail: () => void })
       focused.current = key;
       active.focus(target);
     }
-    active.render(Math.min(dt, 0.1));
+    // The running gear turns at the shared drivetrain speed, the same value the chain sound plays at.
+    active.render(Math.min(dt, 0.1), drivetrainState.speed);
   }, 1);
 
   return null;

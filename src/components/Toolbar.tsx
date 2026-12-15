@@ -19,8 +19,8 @@ export function Toolbar() {
   const demos = useShowroom((state) => state.demos);
   const demoReady = useShowroom((state) => state.demoReady);
   const ignitionKey = useShowroom((state) => state.ignitionKey);
-  const drivetrainSpin = useShowroom((state) => state.drivetrainSpin);
-  const switches = { ignition: ignitionKey, drivetrain: drivetrainSpin, suspension: demos.suspension };
+  // The key turns before the electrics come on, so the ignition switch shows the key.
+  const switches = { ...demos, ignition: ignitionKey };
   const turntable = useShowroom((state) => state.turntable);
   const toggleSubsystem = useShowroom((state) => state.toggleSubsystem);
   const setViewMode = useShowroom((state) => state.setViewMode);
