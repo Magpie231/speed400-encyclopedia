@@ -7,7 +7,7 @@
       "display_name": "Main Frame",
       "subsystem": "01_chassis_frame",
       "oem_part_number": "T2077124",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 2858,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18988-frame-rear-subframe?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Hybrid spine/perimeter tubular steel frame. Carries the steering head at the 24.6° rake, hangs the engine as a load-bearing member and locates the swingarm pivot, so every chassis load path runs through it.",
@@ -19,7 +19,8 @@
         "Steering rake": "24.6°",
         "Trail": "102 mm",
         "Wheelbase": "1377 mm",
-        "Market variant": "AU frame; rest-of-world is T2077123"
+        "Market variant": "AU frame; rest-of-world is T2077123",
+        "Price basis": "UK list £1,439.94 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -64,7 +65,7 @@
       "display_name": "Rear Subframe",
       "subsystem": "01_chassis_frame",
       "oem_part_number": "52TA0400",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 858,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18988-frame-rear-subframe?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Bolt-on tubular steel rear frame. Supports the seat, rider and pillion, and carries the tail unit, side panels and silencer hanger. Being bolted on, it can be replaced after a drop without scrapping the main frame.",
@@ -74,7 +75,8 @@
         "UK list price": "£432.19 inc. VAT",
         "Construction": "Bolt-on tubular steel",
         "Finish": "Black",
-        "Seat height carried": "790 mm"
+        "Seat height carried": "790 mm",
+        "Price basis": "UK list £432.19 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -114,7 +116,7 @@
       "display_name": "Swingarm",
       "subsystem": "01_chassis_frame",
       "oem_part_number": "52TA0224",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 971,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18928-swinging-arm?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Twin-sided cast aluminium swingarm. Locates the rear wheel, pivots on the frame to give rear wheel travel, and reacts chain pull and rear brake torque.",
@@ -125,7 +127,8 @@
         "Construction": "Twin-sided cast aluminium alloy",
         "Rear wheel travel": "130 mm",
         "Pivot axle": "M14 × 1.5, 274 mm",
-        "Chain adjusters": "TA122030 (LH) / TA122031 (RH)"
+        "Chain adjusters": "TA122030 (LH) / TA122031 (RH)",
+        "Price basis": "UK list £489.18 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -165,7 +168,7 @@
       "display_name": "TR-Series Crankcases",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "36TA0063 / 36TA0061",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 936,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18950-crankcases?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Vertically split crankcase pair for the 398 cc TR-series single. Houses the crankshaft, balancer and six-speed gearbox in one unit and is the engine's structural core, bolted into the frame.",
@@ -179,7 +182,8 @@
         "Peak power": "40 PS @ 8,000 rpm",
         "Peak torque": "37.5 Nm @ 6,500 rpm",
         "Gearbox": "6-speed",
-        "LH / RH case": "36TA0063 / 36TA0061 (£230.40 / £240.91)"
+        "LH / RH case": "36TA0063 / 36TA0061 (£230.40 / £240.91)",
+        "Price basis": "UK list £230.40 + £240.91 (LH + RH case) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -224,7 +228,7 @@
       "display_name": "Cylinder Head & Barrel",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "TA511009 / 36TA0090",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1784,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18919-cylinder-head-valve-drive?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Four-valve DOHC cylinder head on a finned barrel. The head holds the cams, valves, spark plug and thermostat; the machined fins are a styling cue on a liquid-cooled engine and add a little surface cooling.",
@@ -237,7 +241,8 @@
         "Head cover": "TA511016",
         "Cylinder barrel": "36TA0090 (£487.68)",
         "Fuelling": "Bosch EFI, ride-by-wire throttle",
-        "Barrel fiche": "https://www.bike-parts-triumph.com/diagram/18916-piston-cylinder?machine_id=158"
+        "Barrel fiche": "https://www.bike-parts-triumph.com/diagram/18916-piston-cylinder?machine_id=158",
+        "Price basis": "UK list £411.25 + £487.68 (head + barrel) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -267,7 +272,7 @@
       "display_name": "Clutch Cover",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "52TA0415",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 196,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18947-engine-covers?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Right-hand engine cover. Seals the wet multi-plate torque-assist clutch and primary drive in the engine oil, and carries the Triumph emblem.",
@@ -278,7 +283,8 @@
         "Side": "Right",
         "Finish": "Powder-coated, Triumph decal",
         "Gasket": "TA541204",
-        "Clutch": "Wet multi-plate, torque-assist"
+        "Clutch": "Wet multi-plate, torque-assist",
+        "Price basis": "UK list £98.71 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         -0.36,
@@ -303,7 +309,7 @@
       "display_name": "Stator (Magneto) Cover",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "56TA41H4",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 103,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18947-engine-covers?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Left-hand engine cover over the alternator. The stator windings are fixed inside it while the flywheel rotor spins on the crank end, generating the bike's electrical power.",
@@ -314,7 +320,8 @@
         "Side": "Left",
         "Fiche name": "Magneto cover, outer",
         "Inner cover": "52TA0414 (£53.84)",
-        "Outer gasket": "TA541214"
+        "Outer gasket": "TA541214",
+        "Price basis": "UK list £52.12 (outer cover) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.36,
@@ -344,7 +351,7 @@
       "display_name": "Radiator",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "TA601206",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 339,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18929-cooling-system?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Front-mounted coolant radiator with an electric fan behind it and a deflector shroud. Rejects engine heat to the airflow so the high-compression single holds a stable temperature.",
@@ -355,7 +362,8 @@
         "Cooling": "Liquid, pressurised",
         "Fan": "TA601209 (£163.10)",
         "Deflector": "TA601218 (£82.26)",
-        "Expansion tank": "TA601202"
+        "Expansion tank": "TA601202",
+        "Price basis": "UK list £170.53 (radiator only) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -385,7 +393,7 @@
       "display_name": "Exhaust Header",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "TA591050",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1231,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18934-exhaust-system?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Stainless twin-skin primary pipe. The inner pipe carries the gas and the outer skin stays cooler, so the visible surface resists heat discolouration. Includes the catalyst section and the oxygen sensor boss.",
@@ -396,7 +404,8 @@
         "Material": "Stainless steel, twin-skin",
         "Port gasket": "TA591206",
         "Oxygen sensor": "JP591065 (£166.19)",
-        "Emissions": "Euro 5"
+        "Emissions": "Euro 5",
+        "Price basis": "UK list £619.94 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         -0.28,
@@ -421,7 +430,7 @@
       "display_name": "Silencer",
       "subsystem": "02_powertrain_tr400",
       "oem_part_number": "TA591108",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1014,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18934-exhaust-system?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Upswept right-side stainless silencer. Attenuates exhaust noise to the legal limit and sets the back-pressure the engine's fuelling is calibrated for.",
@@ -432,7 +441,8 @@
         "Material": "Brushed stainless steel",
         "Side": "Right, upswept",
         "Alternative listed": "TA591234 (£527.95); fiche does not state the difference",
-        "End cap": "TA591094 (£98.65)"
+        "End cap": "TA591094 (£98.65)",
+        "Price basis": "UK list £510.91 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         -0.46,
@@ -457,7 +467,7 @@
       "display_name": "Front Fork Leg, Left",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA121009",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1122,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18941-front-forks?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "43 mm upside-down Big Piston fork leg. The large-diameter gold outer tube is clamped in the yokes for stiffness, while the chrome inner tube slides at the axle end, springing and damping the front wheel.",
@@ -470,7 +480,8 @@
         "Finish": "Gold anodised outer tube",
         "Outer tube": "YTA02003 (£171.37)",
         "Seal kit": "YJU34002",
-        "Left / right": "Fiche lists a single FORK FRONT reference; side not distinguished"
+        "Left / right": "Fiche lists a single FORK FRONT reference; side not distinguished",
+        "Price basis": "UK list £565.00 (one leg) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.14,
@@ -510,7 +521,7 @@
       "display_name": "Front Fork Leg, Right",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA121009",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1122,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18941-front-forks?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "43 mm upside-down Big Piston fork leg. The large-diameter gold outer tube is clamped in the yokes for stiffness, while the chrome inner tube slides at the axle end, springing and damping the front wheel.",
@@ -523,7 +534,8 @@
         "Finish": "Gold anodised outer tube",
         "Outer tube": "YTA02003 (£171.37)",
         "Seal kit": "YJU34002",
-        "Left / right": "Fiche lists a single FORK FRONT reference; side not distinguished"
+        "Left / right": "Fiche lists a single FORK FRONT reference; side not distinguished",
+        "Price basis": "UK list £565.00 (one leg) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         -0.14,
@@ -558,7 +570,7 @@
       "display_name": "Triple Clamps & Steering Stem",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA151020 / TA121017",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 851,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Upper and lower yokes joined by the steering stem. They hold both fork legs parallel, set the fork offset that gives the 102 mm trail, and turn in the frame's head bearings to steer the bike.",
@@ -570,7 +582,8 @@
         "Lower yoke + stem": "TA121017, Bracket Assembly Under (£224.59)",
         "Steering rake": "24.6°",
         "Trail": "102 mm",
-        "Lower yoke fiche": "Front Forks section"
+        "Lower yoke fiche": "Front Forks section",
+        "Price basis": "UK list £203.94 + £224.59 (upper + lower yoke) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -615,7 +628,7 @@
       "display_name": "Handlebar, Grips & Switchgear",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA151051",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 229,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Tapered aluminium handlebar. Gives the rider steering leverage and carries the grips, ride-by-wire throttle, brake and clutch levers and both switch housings.",
@@ -626,7 +639,8 @@
         "Bar": "Tapered aluminium",
         "Switch control LH / RH": "TA401401 / TA401402",
         "Grip LH / RH": "TA151002 / TA151017",
-        "Clamps upper / lower": "56TA6B33 / 56TA6A33"
+        "Clamps upper / lower": "56TA6B33 / 56TA6A33",
+        "Price basis": "UK list £115.13 (bar only) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -661,7 +675,7 @@
       "display_name": "Bar-End Mirrors",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA231604 / TA231605",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 178,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Round bar-end mirrors. Mounting at the bar ends puts them outside the rider's arms for a clear rearward view and keeps the cockpit low.",
@@ -672,7 +686,8 @@
         "Left": "TA231604, Mirror LH",
         "Right": "TA231605, Mirror RH",
         "Mounting": "Handlebar ends",
-        "End cap": "TA151024"
+        "End cap": "TA151024",
+        "Price basis": "UK list 2 × £44.77 (pair) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -691,14 +706,18 @@
       "id": "PART_LIGHTING_HEADLIGHT_LED",
       "display_name": "LED Headlight",
       "subsystem": "03_front_end_steering",
-      "oem_part_number": "TBD",
-      "estimated_price_aud": null,
-      "price_source_url": null,
-      "price_checked_date": null,
+      "oem_part_number": "TA401015",
+      "estimated_price_aud": 456,
+      "price_source_url": "https://us.fowlersparts.co.uk/parts/6869133/speed-400/headlight",
+      "price_checked_date": "2026-12-15",
       "primary_function": "Round LED headlight with a daytime running light signature. Provides dipped and main beam and is the bike's main forward lighting.",
       "specs": {
+        "Fiche description": "LAMP HEAD",
+        "Fiche section": "Headlight",
+        "UK list price": "£191.58 ex VAT",
         "Type": "Round, full LED with DRL",
-        "Catalog status": "OEM number and price not verified on a public fiche"
+        "Holders LH / RH": "TA121021 / TA121022",
+        "Price basis": "UK list £191.58 ex VAT + 20% VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -729,13 +748,14 @@
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TBD",
       "estimated_price_aud": null,
-      "price_source_url": null,
-      "price_checked_date": null,
+      "price_source_url": "https://us.fowlersparts.co.uk/parts/6869132/speed-400/instruments",
+      "price_checked_date": "2026-12-15",
       "primary_function": "Analogue speedometer with an integrated LCD. The LCD shows the digital tachometer, gear position, fuel level and trip data.",
       "specs": {
         "Layout": "Analogue speedometer + LCD",
         "LCD readouts": "Tachometer, gear, fuel, odometer/trip",
-        "Catalog status": "OEM number and price not verified on a public fiche"
+        "Catalog status": "Public fiche lists the instrument unit as dealer-order only, with no part number or price",
+        "Bracket": "TA402425"
       },
       "explode_vector": [
         0,
@@ -765,7 +785,7 @@
       "display_name": "Front Wheel",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "52TA0638",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 970,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18986-front-wheel?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Ten-spoke cast aluminium front wheel. Carries the tyre and transmits steering, braking and cornering loads between the tyre and the fork.",
@@ -776,7 +796,8 @@
         "Size": "17 × 3.0 in, cast aluminium",
         "Axle": "TA131012 (£45.49)",
         "Bearings": "6203 ball bearing (KPBC6203)",
-        "Tyre fitment": "110/70 R17, tubeless"
+        "Tyre fitment": "110/70 R17, tubeless",
+        "Price basis": "UK list £488.59 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -815,17 +836,17 @@
       "id": "PART_TIRE_FRONT_METZELER",
       "display_name": "Front Tyre",
       "subsystem": "04_wheels_brakes_rear",
-      "oem_part_number": "TBD",
-      "estimated_price_aud": null,
-      "price_source_url": null,
-      "price_checked_date": null,
+      "oem_part_number": "3627200",
+      "estimated_price_aud": 180,
+      "price_source_url": "https://easyr.com.au/collections/metzeler-sportec",
+      "price_checked_date": "2026-12-15",
       "primary_function": "Metzeler Sportec M9RR radial front tyre. Its contact patch delivers all steering and most of the braking force.",
       "specs": {
         "Tyre": "Metzeler Sportec M9RR",
         "Size": "110/70 R17",
         "Construction": "Tubeless radial",
-        "Supply": "Tyre-brand item; not on the Triumph fiche",
-        "Catalog status": "OEM number and price not verified on a public fiche"
+        "Number shown": "Metzeler article number (tyre maker's, not a Triumph part number), from a retailer listing",
+        "Price basis": "Australian retail listing, 110/70 R17 54H, about A$180 on sale. Not converted."
       },
       "explode_vector": [
         0,
@@ -850,7 +871,7 @@
       "display_name": "Front Brake Disc",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "JP131861",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 279,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18943-front-brake-caliper-disc?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "300 mm fixed stainless front disc. The caliper's pads clamp it to turn the bike's motion into heat, which the disc sheds to the air.",
@@ -860,7 +881,8 @@
         "UK list price": "£140.71 inc. VAT",
         "Diameter": "300 mm",
         "Type": "Fixed, single disc",
-        "Pads": "YJG45009 (sintered)"
+        "Pads": "YJG45009 (sintered)",
+        "Price basis": "UK list £140.71 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.3,
@@ -885,7 +907,7 @@
       "display_name": "Front Brake Caliper",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "JY131922",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 719,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18943-front-brake-caliper-disc?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "ByBre four-piston radially mounted front caliper. Hydraulic pressure from the handlebar master cylinder pushes four pistons to clamp the pads onto the 300 mm disc.",
@@ -896,7 +918,8 @@
         "Maker": "ByBre",
         "Type": "4-piston, radial mount",
         "Pads": "YJG45009, sintered (£30.00)",
-        "ABS": "Dual-channel"
+        "ABS": "Dual-channel",
+        "Price basis": "UK list £362.06 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.44,
@@ -931,7 +954,7 @@
       "display_name": "Front ABS Tone Ring",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "TA131844",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 19,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18946-abs-system?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Toothed ring on the front hub. A wheel-speed sensor mounted beside it counts the teeth to measure wheel speed for the ABS and traction control.",
@@ -942,7 +965,8 @@
         "System": "Dual-channel ABS",
         "Signal": "Front wheel speed",
         "Front speed sensor": "TA403603 (£15.28)",
-        "Rear tone ring": "TA131845 (£5.34)"
+        "Rear tone ring": "TA131845 (£5.34)",
+        "Price basis": "UK list £9.53 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.2,
@@ -972,7 +996,7 @@
       "display_name": "Rear Wheel",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "52TA0639",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1017,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18987-rear-wheel?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Ten-spoke cast aluminium rear wheel. Transmits drive from the sprocket carrier through rubber cush dampers in the hub, and carries the rear disc.",
@@ -984,7 +1008,8 @@
         "Axle": "TA131214 (£43.60)",
         "Cush drive dampers": "TA131221",
         "Sprocket carrier": "TA131205",
-        "Tyre fitment": "150/60 R17, tubeless"
+        "Tyre fitment": "150/60 R17, tubeless",
+        "Price basis": "UK list £512.57 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -1019,16 +1044,16 @@
       "display_name": "Rear Tyre",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "TBD",
-      "estimated_price_aud": null,
-      "price_source_url": null,
-      "price_checked_date": null,
+      "estimated_price_aud": 235,
+      "price_source_url": "https://easyr.com.au/collections/metzeler-sportec",
+      "price_checked_date": "2026-12-15",
       "primary_function": "Metzeler Sportec M9RR radial rear tyre. Puts the engine's drive to the road and carries most of the static weight.",
       "specs": {
         "Tyre": "Metzeler Sportec M9RR",
         "Size": "150/60 R17",
         "Construction": "Tubeless radial",
-        "Supply": "Tyre-brand item; not on the Triumph fiche",
-        "Catalog status": "OEM number and price not verified on a public fiche"
+        "Catalog status": "Article number not verified; tyres are not Triumph-numbered parts",
+        "Price basis": "Australian retail listing, 150/60 R17 66H, about A$235 on sale. Not converted."
       },
       "explode_vector": [
         0,
@@ -1048,7 +1073,7 @@
       "display_name": "Rear Brake Disc",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "JF131861",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 238,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18945-rear-brake-disc-and-caliper?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "230 mm fixed stainless rear disc, used for low-speed control and to settle the chassis under braking.",
@@ -1058,7 +1083,8 @@
         "UK list price": "£119.89 inc. VAT",
         "Diameter": "230 mm",
         "Type": "Fixed, single disc",
-        "Pads": "DK151085"
+        "Pads": "DK151085",
+        "Price basis": "UK list £119.89 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         -0.3,
@@ -1083,7 +1109,7 @@
       "display_name": "Rear Brake Caliper",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "TA131805",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 673,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18945-rear-brake-disc-and-caliper?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "ByBre single-piston floating rear caliper. One piston pushes the inner pad and the body slides on pins to pull the outer pad onto the 230 mm disc.",
@@ -1094,7 +1120,8 @@
         "Maker": "ByBre",
         "Type": "Single-piston, floating",
         "Pads": "DK151085 (£30.00)",
-        "ABS": "Dual-channel"
+        "ABS": "Dual-channel",
+        "Price basis": "UK list £339.22 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         -0.42,
@@ -1119,7 +1146,7 @@
       "display_name": "Rear Monoshock",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "TA122003",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 904,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18927-rsu-kit?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Gas-charged rear suspension unit with an external reservoir and adjustable spring preload. Springs and damps the swingarm.",
@@ -1129,7 +1156,8 @@
         "UK list price": "£455.35 inc. VAT",
         "Type": "Gas monoshock, external reservoir",
         "Adjustment": "Spring preload",
-        "Rear wheel travel": "130 mm"
+        "Rear wheel travel": "130 mm",
+        "Price basis": "UK list £455.35 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.34,
@@ -1154,7 +1182,7 @@
       "display_name": "Drive Chain & Sprockets",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "36TA0139",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 294,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18987-rear-wheel?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "X-ring sealed final drive. The chain carries torque from the gearbox output sprocket to the rear sprocket; the sprocket ratio sets the overall gearing.",
@@ -1166,7 +1194,8 @@
         "Chain": "TA141009 (£133.02)",
         "Rear sprocket": "TA131213 (£89.45)",
         "Drive sprocket": "TA141010 (£17.40)",
-        "Number shown": "Chain and sprocket kit"
+        "Number shown": "Chain and sprocket kit",
+        "Price basis": "UK list £148.32 (chain and sprocket kit) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0.34,
@@ -1196,7 +1225,7 @@
       "display_name": "Fuel Tank",
       "subsystem": "05_bodywork_ergonomics",
       "oem_part_number": "52TA0403",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 1211,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18936-fuel-tank-pump?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "13-litre sculpted steel fuel tank with knee cut-outs. Holds the fuel and the in-tank pump module, and is the bike's main painted surface.",
@@ -1207,7 +1236,8 @@
         "Capacity": "13 L",
         "Colour shown": "Carnival Red",
         "Other colours": "Phantom Black 52TA0401 (£534.53), Caspian Blue 52TA0402 (£610.27)",
-        "Fuel pump": "TA171801 (£346.38)"
+        "Fuel pump": "TA171801 (£346.38)",
+        "Price basis": "UK list £610.27 (Carnival Red) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -1237,7 +1267,7 @@
       "display_name": "Seat",
       "subsystem": "05_bodywork_ergonomics",
       "oem_part_number": "TA191000",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 427,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18920-seat?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "One-piece two-level seat with ribbed stitching. Sets the 790 mm seat height for the rider and provides a raised pillion pad.",
@@ -1246,7 +1276,8 @@
         "Fiche section": "Seat",
         "UK list price": "£214.91 inc. VAT",
         "Seat height": "790 mm",
-        "Style": "Two-tier, ribbed stitching"
+        "Style": "Two-tier, ribbed stitching",
+        "Price basis": "UK list £214.91 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -1275,14 +1306,19 @@
       "id": "PART_BODY_FENDER_FRONT",
       "display_name": "Front Mudguard",
       "subsystem": "05_bodywork_ergonomics",
-      "oem_part_number": "TBD",
-      "estimated_price_aud": null,
-      "price_source_url": null,
-      "price_checked_date": null,
+      "oem_part_number": "56TAG1AZ",
+      "estimated_price_aud": 135,
+      "price_source_url": "https://us.fowlersparts.co.uk/parts/6869124/speed-400/front-mudguard",
+      "price_checked_date": "2026-12-15",
       "primary_function": "Front mudguard. Stops water and grit thrown up by the front tyre from reaching the radiator, engine and rider.",
       "specs": {
+        "Fiche description": "FENDER FRONT TA181433 MATT SIL",
+        "Fiche section": "Front Mudguard",
+        "UK list price": "£56.65 ex VAT",
         "Mounting": "Fork lowers",
-        "Catalog status": "OEM number and price not verified on a public fiche"
+        "Finish": "Matt silver",
+        "Braces LH / RH": "56TA9KBF / 56TA9LBF",
+        "Price basis": "UK list £56.65 ex VAT + 20% VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -1317,7 +1353,7 @@
       "display_name": "Side Panels",
       "subsystem": "05_bodywork_ergonomics",
       "oem_part_number": "52TA0257 / 52TA0258",
-      "estimated_price_aud": null,
+      "estimated_price_aud": 573,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18921-side-panels?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Left and right side covers carrying the model badge. They close off the area under the seat and hide the airbox and electrics.",
@@ -1327,7 +1363,8 @@
         "UK list price": "£144.22 each inc. VAT",
         "Left": "52TA0257, Cover Assembly Side LH",
         "Right": "52TA0258, Cover Assembly Side RH",
-        "Trim LH / RH": "TA181224 / TA181226"
+        "Trim LH / RH": "TA181224 / TA181226",
+        "Price basis": "UK list 2 × £144.22 (pair) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,
@@ -1351,14 +1388,21 @@
       "id": "PART_BODY_TAIL_TIDY_LED",
       "display_name": "Tail Unit: Grab Rail, Tail Light & Plate Hanger",
       "subsystem": "05_bodywork_ergonomics",
-      "oem_part_number": "TBD",
-      "estimated_price_aud": null,
-      "price_source_url": null,
-      "price_checked_date": null,
+      "oem_part_number": "56TAV24X / TA401001 / TA181407",
+      "estimated_price_aud": 250,
+      "price_source_url": "https://us.fowlersparts.co.uk/parts/6869126/speed-400/grab-handle",
+      "price_checked_date": "2026-12-15",
       "primary_function": "Rear grab rail, LED tail and brake light, and the number plate hanger with its lamp.",
       "specs": {
+        "Fiche description": "GRAB HANDLE TA231403 SATIN BLK / LAMP TAIL / FENDER REAR LOWER",
+        "Fiche section": "Grab Handle; Rear Light; Rear Mudguard",
+        "UK list price": "£50.94 + £28.23 + £25.75 ex VAT",
         "Lighting": "LED tail / brake light",
-        "Catalog status": "OEM number and price not verified on a public fiche"
+        "Grab handle": "56TAV24X (£50.94)",
+        "Tail lamp": "TA401001 (£28.23)",
+        "Rear fender, lower": "TA181407 (£25.75)",
+        "Number plate lamp": "TA401006 (£26.76)",
+        "Price basis": "UK list £50.94 + £28.23 + £25.75 ex VAT + 20% VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
       },
       "explode_vector": [
         0,

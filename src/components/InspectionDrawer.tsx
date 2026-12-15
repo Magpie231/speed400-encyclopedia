@@ -60,6 +60,7 @@ function Price({ part }: { part: Part }) {
         <p className="price">≈ {AUD.format(price)}</p>
       )}
       {price === null && ukList && <p className="fine">UK list {ukList}</p>}
+      {price !== null && part.specs['Price basis'] && <p className="fine">{part.specs['Price basis']}</p>}
       {(part.price_source_url || part.price_checked_date) && (
         <p className="fine">
           {part.price_source_url && (
