@@ -2,7 +2,7 @@
     "uri": "01_chassis_frame.glb",
     "mimeType": "model/gltf-binary",
     "validatorVersion": "2.0.0-dev.3.10",
-    "validatedAt": "2026-12-15T12:13:27.699Z",
+    "validatedAt": "2026-12-15T12:46:53.893Z",
     "issues": {
         "numErrors": 0,
         "numWarnings": 8,
@@ -132,7 +132,7 @@
                 "pointer": "/buffers/0",
                 "mimeType": "application/gltf-buffer",
                 "storage": "glb",
-                "byteLength": 36776576
+                "byteLength": 36776572
             },
             {
                 "pointer": "/images/0",

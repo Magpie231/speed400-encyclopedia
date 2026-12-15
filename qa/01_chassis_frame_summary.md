@@ -1,6 +1,6 @@
 # Speed 400 chassis and showroom integration
 
-The model contains **275,504 triangles** in three independently selectable meshes and occupies **36,780,968 bytes** (35.08 MiB). It embeds four 4096 × 4096 KTX2 maps. Its SHA-256 is `8bc7bdb9ec3e40b9df433a2fd99232a08f30f30b2c33bf06476a05b1e9c3f15b`.
+The model contains **275,504 triangles** in three independently selectable meshes and occupies **36,780,964 bytes** (35.08 MiB). It embeds four 4096 × 4096 KTX2 maps. Its SHA-256 is `afb4878ae570851a41eef39629ed343b6c6dc0c6679205fd5b19807e1bb385bf`.
 
 | Verified glTF node and mesh | Triangles | Pivot in metres (X, Y, Z) |
 | --- | ---: | --- |
@@ -21,7 +21,7 @@ The swingarm rotates around its transverse bearing axis per Astra v2.0. Each nod
 
 Use [showroom and finish](../src/shaders/showroom.mjs) for the AgX studio, physical finishes, GTAO, bloom, focus and dithering. Connect [inspection](../src/shaders/fx/inspection.mjs) to the [vertex rig](../public/assets/models/01_chassis_frame.rig.json) for selection, neighboring parts, ghosting, fastener release, exploded view and swingarm travel. The key-on, fork, wheel, chain and shock hooks require their respective modules. [Build instructions](../pipeline/README.md) include the controller API.
 
-Tested against the catalog from `feat/fable-viewer-shell` at `a2459ff` and its Three.js r187 dependency. The three catalog IDs, interaction counts and exploded offsets match. The swingarm now produces 130 mm of vertical travel at the rear axle. The [viewer driver](../src/shaders/fx/viewerDriver.mjs) type-checks against the viewer’s `PartVisualDriver` interface. Its shader compiled and linked under Mesa with Three.js r180 and r187. Registration remains in the viewer owner's scope. Other modules' demo hooks used stand-in transforms. The complete motorcycle and in-app HDR output were not visually tested.
+The inspection and loader regressions passed with Three.js r180 and r187. Both loader runs used the catalog from `main` at `28f18c7`. The three catalog IDs, interaction counts and exploded offsets match. The swingarm produces 130 mm of vertical travel at the rear axle. The [viewer driver](../src/shaders/fx/viewerDriver.mjs) type-checks against the viewer’s `PartVisualDriver` interface. Its shader compiled and linked under Mesa with Three.js r180 and r187. Registration remains in the viewer owner's scope. Other modules' demo hooks used stand-in transforms. The complete motorcycle and in-app HDR output were not visually tested.
 
 ## Visual review
 
