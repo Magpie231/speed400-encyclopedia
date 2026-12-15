@@ -1,3 +1,4 @@
+import { EngineSoundButtons } from './AudioControls';
 import { useEffect, useRef, useState } from 'react';
 import { SUBSYSTEM_LABEL, getPart, type Part } from '../store/catalog';
 import { useShowroom } from '../store/useShowroom';
@@ -7,6 +8,9 @@ const AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD',
 function isVerified(oem: string): boolean {
   return oem.trim() !== '' && oem.trim().toUpperCase() !== 'TBD';
 }
+
+/** Parts whose drawer offers the engine sounds. */
+const ENGINE_SOUND_PARTS: ReadonlySet<string> = new Set(['PART_EXHAUST_SILENCER', 'PART_ENGINE_TR400_BLOCK']);
 
 function hostOf(url: string): string {
   try {
@@ -125,6 +129,14 @@ export function InspectionDrawer() {
                 </div>
               ))}
             </dl>
+          </section>
+        )}
+
+        {ENGINE_SOUND_PARTS.has(part.id) && (
+          <section className="field">
+            <h3 className="eyebrow">Exhaust note</h3>
+            <EngineSoundButtons />
+            <p className="fine">Synthesised from the engine's firing rate and silencer resonances, not a recording of the bike.</p>
           </section>
         )}
 

@@ -1,6 +1,7 @@
 import { SUBSYSTEMS, SUBSYSTEM_LABEL } from '../store/catalog';
 import { downloadSnapshot } from '../app/snapshot';
 import { DEMOS } from '../store/demos';
+import { AudioControls } from './AudioControls';
 import { useShowroom, type ViewMode } from '../store/useShowroom';
 import { SearchBox } from './SearchBox';
 import { TourPanel } from './TourPanel';
@@ -98,8 +99,10 @@ export function Toolbar() {
         </div>
       </div>
 
+      <AudioControls />
+
       <p className="keys" aria-label="Keyboard shortcuts">
-        <kbd>1</kbd>–<kbd>5</kbd> sub-assemblies <kbd>E</kbd> explode <kbd>X</kbd> x-ray <kbd>M</kbd> map <kbd>P</kbd> photo{' '}
+        <kbd>1</kbd>–<kbd>5</kbd> sub-assemblies <kbd>E</kbd> explode <kbd>X</kbd> x-ray <kbd>M</kbd> map <kbd>P</kbd> photo <kbd>S</kbd> sound{' '}
         <kbd>R</kbd> reset <kbd>/</kbd> search
       </p>
 
