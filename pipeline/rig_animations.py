@@ -1,12 +1,17 @@
-"""Stage 5. Preserve three pick targets while staging the outer hardware first."""
+"""Stage 5. Preserve pick targets while staging the outer hardware first."""
 from pathlib import Path
 import json
+import os
 import struct
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 D = root/'pipeline/dist'
-file = root/'public/assets/models/01_chassis_frame.glb'
+module = os.getenv('ACTIVE_MODULE','01_chassis_frame')
+assert module in ('01_chassis_frame','02_powertrain_tr400')
+if module == '02_powertrain_tr400':
+    D /= module
+file = root/'public/assets/models'/(module+'.glb')
 data = file.read_bytes()
 doc = json.loads(data[20:20+struct.unpack_from('<I',data,12)[0]])
 rig = {}
@@ -40,4 +45,4 @@ for node in doc['nodes']:
     assert releases
     print(name,len(releases),'release ranges')
     rig[name] = dict(vertices=len(pos),release=releases)
-(root/'public/assets/models/01_chassis_frame.rig.json').write_text(json.dumps(rig,separators=(',',':'))+'\n')
+file.with_suffix('.rig.json').write_text(json.dumps(rig,separators=(',',':'))+'\n')
