@@ -1,0 +1,68 @@
+name: Release AppImage
+
+# Builds the Linux AppImage for a version tag and attaches it to that tag's GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true # models, textures and the studio EXR are in Git LFS
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check data and assets
+        run: |
+          node data/validate.mjs
+          npm run audit-assets
+
+      - name: Build AppImage
+        run: npm run dist:appimage
+
+      # Advisory: hosted runners have no GPU, so the viewer renders in software and may time out.
+      # The report is uploaded with the build either way.
+      - name: Self-test the packaged app
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          chmod +x release/*.AppImage
+          SPEED400_SMOKE="$PWD/release/smoke.json" xvfb-run -a release/*.AppImage --appimage-extract-and-run --no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader || { cat release/smoke.json; exit 1; }
+          cat release/smoke.json
+
+      - name: Checksums
+        working-directory: release
+        run: sha256sum *.AppImage > SHA256SUMS.txt
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          # A release that already carries an AppImage (uploaded by hand) is left as it is.
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.AppImage$'; then
+            echo "Release $TAG already has an AppImage; not replacing it."
+          else
+            gh release upload "$TAG" release/*.AppImage release/SHA256SUMS.txt
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: |
+            release/*.AppImage
+            release/SHA256SUMS.txt
+            release/smoke.json

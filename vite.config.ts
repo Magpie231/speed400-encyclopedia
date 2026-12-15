@@ -59,6 +59,8 @@ const VENDOR_CHUNKS: [name: string, test: RegExp][] = [
 ];
 
 export default defineConfig({
+  // Relative asset URLs, so the same build runs from a web root, a sub-path or the desktop app.
+  base: './',
   plugins: [react(), decoders()],
   build: {
     target: 'es2022',

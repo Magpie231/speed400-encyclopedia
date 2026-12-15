@@ -1,7 +1,12 @@
 {
   "name": "speed400-encyclopedia",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "Interactive 3D encyclopedia of the Triumph Speed 400: 33 parts, exploded and X-ray views, guided tours and sound.",
+  "author": "Magpie231",
+  "homepage": "https://github.com/Magpie231/speed400-encyclopedia",
+  "main": "electron/main.cjs",
+  "desktopName": "speed400-encyclopedia.desktop",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +14,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "validate:data": "node data/validate.mjs",
-    "audit-assets": "node data/audit-assets.mjs"
+    "audit-assets": "node data/audit-assets.mjs",
+    "electron": "electron .",
+    "dist:appimage": "npm run build && electron-builder --linux AppImage"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -26,7 +33,34 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "ajv": "^8.20.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
+  },
+  "build": {
+    "appId": "io.github.magpie231.speed400encyclopedia",
+    "productName": "Triumph Speed 400 3D Encyclopedia",
+    "artifactName": "Speed400-Encyclopedia-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "publish": null,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education",
+      "icon": "build/icon.png",
+      "executableName": "speed400-encyclopedia",
+      "syncDesktopName": true
+    }
   }
 }
