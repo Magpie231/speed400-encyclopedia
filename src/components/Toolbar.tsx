@@ -91,7 +91,7 @@ export function Toolbar() {
               role="switch"
               className={demoReady[key] ? 'pill demo' : 'pill demo demo--pending'}
               aria-checked={key === 'ignition' ? ignitionKey : demos[key]}
-              title={demoReady[key] ? hint : `${hint}. No animation rig is loaded yet, so this only sets the state.`}
+              title={demoReady[key] ? hint : `${hint}. No animation rig is loaded yet, so only its sound plays.`}
               onClick={() => toggleDemo(key)}
             >
               {label}

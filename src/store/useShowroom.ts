@@ -188,9 +188,12 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   },
 
   toggleMute: () => {
-    const audioMuted = !get().audioMuted;
-    storeAudio(audioMuted, get().audioVolume);
-    set({ audioMuted });
+    // Volume zero counts as muted: the toggle then restores sound, not a second kind of silence.
+    const silent = get().audioMuted || get().audioVolume === 0;
+    const audioMuted = !silent;
+    const audioVolume = get().audioVolume || 0.8;
+    storeAudio(audioMuted, audioVolume);
+    set({ audioMuted, audioVolume });
   },
   setVolume: (volume) => {
     const audioVolume = Math.min(Math.max(Number.isFinite(volume) ? volume : 0, 0), 1);

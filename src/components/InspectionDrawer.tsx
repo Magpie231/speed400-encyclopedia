@@ -1,7 +1,7 @@
-import { EngineSoundButtons } from './AudioControls';
 import { useEffect, useRef, useState } from 'react';
 import { SUBSYSTEM_LABEL, getPart, type Part } from '../store/catalog';
 import { useShowroom } from '../store/useShowroom';
+import { EngineSoundButtons } from './AudioControls';
 
 const AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 });
 

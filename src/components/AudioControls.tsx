@@ -31,13 +31,14 @@ export function AudioControls() {
   const toggleMute = useShowroom((state) => state.toggleMute);
   const setVolume = useShowroom((state) => state.setVolume);
   const percent = Math.round(volume * 100);
+  const silent = muted || volume === 0;
 
   return (
     <div className="toolbar__group">
       <p className="eyebrow">Sound</p>
       <div className="audio">
-        <button type="button" className="pill" aria-pressed={muted} title="Mute or unmute (S)" onClick={toggleMute}>
-          {muted ? 'Muted' : 'Sound on'}
+        <button type="button" className="pill" aria-pressed={silent} title="Mute or unmute (S)" onClick={toggleMute}>
+          {silent ? 'Muted' : 'Sound on'}
         </button>
         <input
           type="range"
