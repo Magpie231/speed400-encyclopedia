@@ -1,0 +1,48 @@
+{
+  "tours": [
+    {
+      "id": "powertrain",
+      "title": "TR-400 Powertrain",
+      "summary": "From the crankcases to the rear sprocket.",
+      "steps": [
+        { "part_id": "PART_ENGINE_TR400_BLOCK", "headline": "One unit: crank, balancer, gearbox", "callout": "The crankshaft, balancer and six-speed gearbox share one vertically split crankcase. 89.0 × 64.0 mm bore and stroke at 12:1 compression give 40 PS at 8,000 rpm and 37.5 Nm at 6,500 rpm. The case bolts into the frame as a load-bearing member." },
+        { "part_id": "PART_ENGINE_CYLINDER_HEAD_FINS", "headline": "DOHC four-valve top end", "callout": "Two camshafts and four shim-adjusted valves sit above the finned barrel. The engine is liquid-cooled, so the fins are mostly a styling cue. Fuelling is Bosch EFI with a ride-by-wire throttle." },
+        { "part_id": "PART_COOLING_RADIATOR", "headline": "Heat rejection", "callout": "Coolant circulates between the engine and the front-mounted radiator. An electric fan behind the core keeps air moving at low road speed, so the high-compression single holds a stable temperature." },
+        { "part_id": "PART_EXHAUST_HEADER_TWIN_SKIN", "headline": "Twin-skin header", "callout": "The inner pipe carries the gas from the exhaust port; the outer skin stays cooler and keeps its finish. The catalyst section and the oxygen sensor boss are part of this pipe." },
+        { "part_id": "PART_EXHAUST_SILENCER", "headline": "Upswept silencer", "callout": "Brushed stainless, on the right side. It brings exhaust noise down to the legal limit and sets the back-pressure the fuelling is calibrated for. Its hanger is on the rear subframe." },
+        { "part_id": "PART_ENGINE_CLUTCH_COVER", "headline": "Torque-assist clutch", "callout": "Behind the right-hand cover, the wet multi-plate torque-assist clutch and the primary drive run in the engine oil. The clutch is worked from the handlebar lever." },
+        { "part_id": "PART_ENGINE_STATOR_COVER", "headline": "Charging system", "callout": "Under the left-hand cover the stator windings stay fixed while the flywheel rotor spins on the end of the crankshaft, generating the bike's electrical power." },
+        { "part_id": "PART_DRIVE_CHAIN_SPROCKET", "headline": "Final drive", "callout": "An X-ring chain carries torque from the gearbox output sprocket to the rear sprocket. The sprocket ratio sets the overall gearing, and rubber cush dampers in the rear hub soften the drive." }
+      ]
+    },
+    {
+      "id": "chassis",
+      "title": "Chassis & Suspension",
+      "summary": "The load path from steering head to rear axle.",
+      "steps": [
+        { "part_id": "PART_FRAME_PERIMETER_MAIN", "headline": "Hybrid spine/perimeter frame", "callout": "Tubular steel. It carries the steering head at 24.6° of rake, uses the engine as a load-bearing member and locates the swingarm pivot. Wheelbase is 1377 mm and trail 102 mm." },
+        { "part_id": "PART_FRAME_SUBFRAME_REAR", "headline": "Bolt-on rear subframe", "callout": "Tubular steel, bolted to the main frame so it can be replaced on its own. It carries the seat at 790 mm, the tail unit, the side panels and the silencer hanger." },
+        { "part_id": "PART_STEERING_TRIPLE_CLAMP", "headline": "Yokes and steering stem", "callout": "The upper and lower yokes hold both fork legs parallel and turn in the frame's head bearings. Their offset, together with the 24.6° rake, gives the 102 mm trail." },
+        { "part_id": "PART_SUSP_FRONT_FORK_USD_L", "headline": "43 mm upside-down fork", "callout": "Big Piston fork with 140 mm of wheel travel. The large gold outer tube is clamped in the yokes for stiffness, and the chrome inner tube slides at the axle end." },
+        { "part_id": "PART_SUSP_FRONT_FORK_USD_R", "headline": "Two legs, one assembly", "callout": "Both legs are clamped by the yokes at the top and tied together by the front axle at the bottom, so they spring and damp the front wheel as a pair." },
+        { "part_id": "PART_CHASSIS_SWINGARM_ALU", "headline": "Cast aluminium swingarm", "callout": "Twin-sided, pivoting on the frame to give 130 mm of rear wheel travel. It locates the rear wheel and reacts chain pull and rear brake torque." },
+        { "part_id": "PART_SUSP_REAR_MONOSHOCK", "headline": "Gas monoshock", "callout": "A gas-charged unit with an external reservoir, working between the frame and the swingarm. Spring preload is adjustable." },
+        { "part_id": "PART_WHEEL_REAR_17_ALLOY", "headline": "Rear wheel", "callout": "A 17 × 4.0 in cast aluminium wheel carrying a 150/60 R17 tyre, held in the swingarm. Drive reaches it through rubber cush dampers in the hub." }
+      ]
+    },
+    {
+      "id": "braking",
+      "title": "Braking & ABS",
+      "summary": "Lever to pad, and how the ABS reads the wheels.",
+      "steps": [
+        { "part_id": "PART_CONTROLS_HANDLEBAR", "headline": "Where braking starts", "callout": "The front brake lever and its master cylinder are on the right handlebar. Squeezing the lever pressurises the brake hose that feeds the front caliper." },
+        { "part_id": "PART_BRAKE_FRONT_CALIPER_BYBRE", "headline": "Four-piston radial caliper", "callout": "A radially mounted ByBre caliper. Hydraulic pressure pushes four pistons, clamping sintered pads onto the disc." },
+        { "part_id": "PART_BRAKE_FRONT_DISC_300MM", "headline": "300 mm front disc", "callout": "A fixed stainless disc bolted to the front wheel. The pads turn the bike's motion into heat, which the disc sheds to the air." },
+        { "part_id": "PART_BRAKE_ABS_TONE_RING_F", "headline": "Wheel-speed signal", "callout": "A toothed ring on the front hub. A sensor beside it counts the teeth to measure wheel speed, and the dual-channel ABS uses that signal to release and re-apply caliper pressure. Traction control reads it too." },
+        { "part_id": "PART_INSTRUMENTS_SPEEDO_LCD", "headline": "What the rider sees", "callout": "The same wheel-speed data is the source for the road-speed display on the instrument cluster." },
+        { "part_id": "PART_BRAKE_REAR_DISC_230MM", "new_chain": true, "headline": "Rear circuit", "callout": "The rear brake is a separate circuit with its own 230 mm fixed disc. It is used for low-speed control and to settle the chassis under braking." },
+        { "part_id": "PART_BRAKE_REAR_CALIPER_BYBRE", "headline": "Floating rear caliper", "callout": "A ByBre single-piston caliper. One piston pushes the inner pad and the body slides on pins to pull the outer pad onto the disc. The second ABS channel covers this wheel." }
+      ]
+    }
+  ]
+}

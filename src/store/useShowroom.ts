@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 import { SUBSYSTEMS, getPart, type Subsystem } from './catalog';
+import { getTour } from './tours';
 
 export type ViewMode = 'assembled' | 'exploded' | 'isolate';
+
+export const DEMO_KEYS = ['ignition', 'drivetrain', 'suspension'] as const;
+export type DemoKey = (typeof DEMO_KEYS)[number];
+type DemoFlags = Readonly<Record<DemoKey, boolean>>;
+const NO_DEMOS: DemoFlags = { ignition: false, drivetrain: false, suspension: false };
 
 /** Where the geometry on screen comes from. */
 export type AssetSource = 'probing' | 'proxy' | 'mixed' | 'glb';
@@ -10,28 +16,52 @@ interface ShowroomState {
   selectedId: string | null;
   hoveredId: string | null;
   viewMode: ViewMode;
+  /** Explode amount, 0 (assembled) to 1 (fully exploded). Above 0 the view mode is 'exploded'. */
+  explode: number;
   activeSubsystems: readonly Subsystem[];
   turntable: boolean;
   assetSource: AssetSource;
   /** Bumped whenever the camera should (re)frame the current selection. */
   focusNonce: number;
+  /** Bumped when the camera should also return to its home angle. */
+  homeNonce: number;
+  /** The guided tour in progress, if any. */
+  tour: { id: string; step: number } | null;
+  tourRestore: { viewMode: ViewMode; explode: number } | null;
+  /** Kinematic demo toggles (see demos.ts). */
+  demos: DemoFlags;
+  /** Which demos have an animation driver registered. */
+  demoReady: DemoFlags;
 
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
   setViewMode: (mode: ViewMode) => void;
+  setExplode: (amount: number) => void;
+  toggleExplode: () => void;
+  toggleIsolate: () => void;
+  startTour: (id: string) => void;
+  /** Move the tour by `delta` steps (clamped to its ends). */
+  stepTour: (delta: number) => void;
+  endTour: () => void;
+  toggleDemo: (key: DemoKey) => void;
+  setDemoReady: (key: DemoKey, ready: boolean) => void;
   toggleSubsystem: (subsystem: Subsystem) => void;
   setTurntable: (on: boolean) => void;
   setAssetSource: (source: AssetSource) => void;
   resetView: () => void;
 }
 
-/** Deep link: `?part=PART_...&view=exploded|isolate` opens straight onto a part. */
-function initialFromUrl(): Pick<ShowroomState, 'selectedId' | 'viewMode'> {
+/** Deep link: `?part=PART_...&view=exploded|isolate&explode=0..100` opens straight onto a part. */
+function initialFromUrl(): Pick<ShowroomState, 'selectedId' | 'viewMode' | 'explode'> {
   const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
   const view = params.get('view');
+  const percent = Number(params.get('explode'));
+  const explode =
+    view === 'isolate' ? 0 : percent > 0 ? Math.min(percent, 100) / 100 : view === 'exploded' ? 1 : 0;
   return {
     selectedId: getPart(params.get('part'))?.id ?? null,
-    viewMode: view === 'exploded' || view === 'isolate' ? view : 'assembled',
+    viewMode: explode > 0 ? 'exploded' : view === 'isolate' ? 'isolate' : 'assembled',
+    explode,
   };
 }
 
@@ -42,6 +72,11 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   turntable: false,
   assetSource: 'probing',
   focusNonce: 0,
+  homeNonce: 0,
+  tour: null,
+  tourRestore: null,
+  demos: NO_DEMOS,
+  demoReady: NO_DEMOS,
 
   select: (id) => {
     const part = getPart(id);
@@ -62,7 +97,47 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
     if (get().hoveredId !== id) set({ hoveredId: id });
   },
 
-  setViewMode: (viewMode) => set({ viewMode, focusNonce: get().focusNonce + 1 }),
+  setViewMode: (viewMode) =>
+    set({ viewMode, explode: viewMode === 'exploded' ? 1 : 0, focusNonce: get().focusNonce + 1 }),
+
+  setExplode: (amount) => {
+    const explode = Math.min(Math.max(Number.isFinite(amount) ? amount : 0, 0), 1);
+    const { viewMode } = get();
+    // The camera follows `explode` directly, so no focus bump is needed per slider tick.
+    set({ explode, viewMode: explode > 0 ? 'exploded' : viewMode === 'exploded' ? 'assembled' : viewMode });
+  },
+
+  toggleExplode: () => get().setViewMode(get().explode > 0 ? 'assembled' : 'exploded'),
+  toggleIsolate: () => get().setViewMode(get().viewMode === 'isolate' ? 'assembled' : 'isolate'),
+
+  startTour: (id) => {
+    const tour = getTour(id);
+    if (!tour) return;
+    const { viewMode, explode, tourRestore } = get();
+    // Tours run assembled with everything but the current part and its neighbours X-rayed.
+    set({ tour: { id: tour.id, step: 0 }, tourRestore: tourRestore ?? { viewMode, explode }, viewMode: 'isolate', explode: 0 });
+    get().select(tour.steps[0].part_id);
+  },
+
+  stepTour: (delta) => {
+    const current = get().tour;
+    const tour = getTour(current?.id);
+    if (!current || !tour) return;
+    const step = Math.min(Math.max(current.step + delta, 0), tour.steps.length - 1);
+    set({ tour: { id: tour.id, step } });
+    get().select(tour.steps[step].part_id);
+  },
+
+  endTour: () => {
+    const { tour, tourRestore, focusNonce } = get();
+    if (!tour) return;
+    set({ tour: null, tourRestore: null, ...(tourRestore ?? {}), focusNonce: focusNonce + 1 });
+  },
+
+  toggleDemo: (key) => set({ demos: { ...get().demos, [key]: !get().demos[key] } }),
+  setDemoReady: (key, ready) => {
+    if (get().demoReady[key] !== ready) set({ demoReady: { ...get().demoReady, [key]: ready } });
+  },
 
   toggleSubsystem: (subsystem) => {
     const { activeSubsystems, selectedId } = get();
@@ -79,5 +154,6 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
 
   setTurntable: (turntable) => set({ turntable }),
   setAssetSource: (assetSource) => set({ assetSource }),
-  resetView: () => set({ selectedId: null, focusNonce: get().focusNonce + 1 }),
+  resetView: () =>
+    set({ selectedId: null, focusNonce: get().focusNonce + 1, homeNonce: get().homeNonce + 1 }),
 }));

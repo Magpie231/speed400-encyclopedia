@@ -166,7 +166,7 @@ export function PartsRig({ children }: { children: ReactNode }) {
     if (!group) return;
     if (consumeScanRequest()) scan(group);
 
-    const { selectedId, hoveredId, viewMode, activeSubsystems } = useShowroom.getState();
+    const { selectedId, hoveredId, viewMode, explode, activeSubsystems } = useShowroom.getState();
     const related = relatedIdsOf(selectedId);
     const driver = getPartVisualDriver();
     const delta = Math.min(dt, 0.1);
@@ -174,7 +174,7 @@ export function PartsRig({ children }: { children: ReactNode }) {
 
     explodeState.amount = MathUtils.damp(
       explodeState.amount,
-      viewMode === 'exploded' ? 1 : 0,
+      explode,
       4.5,
       delta,
     );

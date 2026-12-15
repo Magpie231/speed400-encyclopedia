@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { SUBSYSTEM_LABEL, getPart } from '../store/catalog';
+import { SUBSYSTEMS, SUBSYSTEM_LABEL, getPart } from '../store/catalog';
 import { useShowroom, type AssetSource } from '../store/useShowroom';
 import { InspectionDrawer } from './InspectionDrawer';
 import { Toolbar } from './Toolbar';
@@ -47,7 +47,8 @@ function HoverTag() {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
-  useEffect(place, [hoveredId]);
+  // Also after the selection changes: the tag is unmounted while its part is selected.
+  useEffect(place, [hoveredId, selectedId]);
 
   const part = getPart(hoveredId);
   // Only for hovers in the 3D view (chip hovers already name the part), and not for the open part.
@@ -63,19 +64,38 @@ function HoverTag() {
 
 export function Hud() {
   const hasSelection = useShowroom((state) => state.selectedId !== null);
+  const inTour = useShowroom((state) => state.tour !== null);
   const assetSource = useShowroom((state) => state.assetSource);
   const badge = SOURCE_BADGE[assetSource];
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useShowroom.getState().select(null);
+      const store = useShowroom.getState();
+      if (event.key === 'Escape') return store.select(null);
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      // Typing in the search box is never a shortcut; a focused slider keeps its arrow keys.
+      const target = event.target as HTMLElement | null;
+      const field = target?.tagName === 'INPUT' ? (target as HTMLInputElement).type : target?.isContentEditable ? 'text' : null;
+      if (field && field !== 'range') return;
+
+      const key = event.key.toLowerCase();
+      const subsystem = SUBSYSTEMS[Number(key) - 1];
+      if (subsystem) store.toggleSubsystem(subsystem);
+      else if (key === 'e') store.toggleExplode();
+      else if (key === 'x') store.toggleIsolate();
+      else if (key === 'r') store.resetView();
+      else if (store.tour && !field && key === 'arrowright') store.stepTour(1);
+      else if (store.tour && !field && key === 'arrowleft') store.stepTour(-1);
+      else return;
+      event.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   return (
-    <div className={hasSelection ? 'hud has-selection' : 'hud'}>
+    <div className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}`}>
       <header className="brand">
         <p className="eyebrow">3D Interactive Encyclopedia</p>
         <h1 className="brand__title">Triumph Speed 400</h1>

@@ -80,14 +80,15 @@ export function CameraRig() {
   const size = useThree((state) => state.size);
 
   const selectedId = useShowroom((state) => state.selectedId);
-  const viewMode = useShowroom((state) => state.viewMode);
+  const explode = useShowroom((state) => state.explode);
+  const homeNonce = useShowroom((state) => state.homeNonce);
+  const lastHome = useRef(homeNonce);
   const focusNonce = useShowroom((state) => state.focusNonce);
   const turntable = useShowroom((state) => state.turntable);
 
   const inset = panelInset(selectedId !== null, size.width, size.height);
 
   useEffect(() => {
-    const explode = viewMode === 'exploded' ? 1 : 0;
     const freeWidth = size.width - inset.x;
     const freeHeight = size.height - inset.y;
     const radius = selectedId ? partFocus(selectedId, explode, center) : null;
@@ -107,15 +108,18 @@ export function CameraRig() {
       }
       focus.current = { target, distance: fitDistance(camera, Math.max(radius, MIN_FOCUS_RADIUS), freeWidth, freeHeight, size.height), direction };
     } else {
-      const radiusAll = explode ? EXPLODED_RADIUS : HOME_RADIUS;
+      // Whole-bike framing widens continuously with the explode slider.
+      const radiusAll = MathUtils.lerp(HOME_RADIUS, EXPLODED_RADIUS, explode);
       focus.current = {
-        target: (explode ? EXPLODED_TARGET : HOME_TARGET).clone(),
+        target: HOME_TARGET.clone().lerp(EXPLODED_TARGET, explode),
         distance: (fitDistance(camera, radiusAll, freeWidth, freeHeight, size.height) / FRAME_PADDING) * 1.12,
-        direction: null,
+        // "Reset view" also swings back to the opening three-quarter angle.
+        direction: homeNonce !== lastHome.current ? HOME_POSITION.clone().sub(HOME_TARGET).normalize() : null,
       };
     }
+    lastHome.current = homeNonce;
     // Runs once per focus request; viewport size is read fresh, not a trigger.
-  }, [selectedId, viewMode, focusNonce]);
+  }, [selectedId, explode, focusNonce, homeNonce]);
 
   useEffect(() => () => camera.clearViewOffset(), [camera]);
 

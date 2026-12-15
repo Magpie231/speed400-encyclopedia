@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "validate:data": "node data/validate.mjs"
+    "validate:data": "node data/validate.mjs",
+    "audit-assets": "node data/audit-assets.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
