@@ -1,15 +1,10 @@
+import { runningGear, travelAngle } from './runningGear.mjs'
 import { frontEnd } from './frontEnd.mjs'
 import * as T from 'three'
 
 const zero = new T.Vector3()
 const unitX = new T.Vector3(1, 0, 0)
 const unitY = new T.Vector3(0, 1, 0)
-// Rear contact geometry relative to the GLB's transverse bearing axis, metres.
-const axleRise = 0.3059 - 0.387
-const axleReach = 0.6885 - 0.202
-const armLength = Math.hypot(axleRise, axleReach)
-const restAngle = Math.asin(axleRise / armLength)
-const travelAngle = (fraction) => Math.asin((axleRise + fraction * 0.13) / armLength) - restAngle
 const delta = {
   PART_FRAME_PERIMETER_MAIN: [0, 0.08, 0.24],
   PART_FRAME_SUBFRAME_REAR: [0, 0.26, -0.28],
@@ -195,6 +190,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
     })
   })
   const light = parts.get('PART_LIGHTING_HEADLIGHT_LED')
+  const gear = runningGear((id) => parts.get(id)?.mesh)
   const front = frontEnd((id) => parts.get(id)?.mesh, light?.attached.find((a) => a.u.warmup)?.u.warmup)
   let selected = null,
     isolate = false,
@@ -271,6 +267,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
             .multiply(new T.Quaternion().setFromAxisAngle(unitX, travelAngle(compression)))
       }
       front?.update(ignition < 0 ? -1 : time - ignition, compression)
+      gear?.update(distance, compression, front?.stroke)
       for (const link of links) link.update(time)
       const rake = (24.6 * Math.PI) / 180
       for (const [o, base] of forks)
@@ -299,6 +296,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
     },
     dispose() {
       clear()
+      gear?.dispose()
       front?.dispose()
       for (const [node, base] of forks) node.position.copy(base)
       for (const [node, q] of wheels) node.quaternion.copy(q)

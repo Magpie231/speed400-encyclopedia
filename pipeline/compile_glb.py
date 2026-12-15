@@ -9,7 +9,7 @@ from PIL import Image
 
 D = Path(__file__).resolve().parent / 'dist'
 os.chdir(D.parents[1])
-if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering'):
+if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering', '04_wheels_brakes_rear'):
     D /= os.environ['ACTIVE_MODULE']
 bpy.ops.wm.open_mainfile(filepath=str(D / 'uv.blend'))
 for ob in bpy.context.scene.objects:
@@ -33,6 +33,9 @@ for ob in bpy.context.scene.objects:
                     uv[i].uv = ((3530 + 150 * u) / 4096, (925 + 350 * v) / 4096)
     ob.data.materials.clear()
     tri = ob.modifiers.new('Export triangles', 'TRIANGULATE')
+    if ob.name == 'PART_BRAKE_ABS_TONE_RING_F':
+        # Keep the slot corner returns on their flatter diagonal.
+        tri.quad_method = 'BEAUTY'
     tri.keep_custom_normals = True
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.modifier_apply(modifier=tri.name)
@@ -43,6 +46,7 @@ bpy.ops.export_scene.gltf(
     export_format='GLB',
     export_yup=True,
     export_extras=True,
+    export_attributes=os.getenv('ACTIVE_MODULE')=='04_wheels_brakes_rear',
     export_materials='NONE',
     export_animations=False,
     export_tangents=True,

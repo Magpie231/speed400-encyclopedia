@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const draco = require('draco3d')
-const { model: target, textures, work, powertrain, front } = require('./asset.cjs')
+const { model: target, textures, work, powertrain, front, wheels } = require('./asset.cjs')
 const src = fs.readFileSync(work + 'source.glb')
 const end = 20 + src.readUInt32LE(12)
 const g = JSON.parse(src.subarray(20, end))
@@ -68,6 +68,7 @@ async function compile() {
         NORMAL: m.NORMAL,
         TEXCOORD_0: m.TEX_COORD,
         TANGENT: m.GENERIC,
+        _LINK: m.GENERIC,
       }[name]
       attributes[name] = builder.AddFloatAttributeToMesh(
         model,
@@ -76,7 +77,10 @@ async function compile() {
         values.length / a.count,
         values,
       )
-      enc.SetAttributeQuantization(kind, { POSITION: 19, NORMAL: 13, TEXCOORD_0: 17, TANGENT: 15 }[name])
+      enc.SetAttributeQuantization(
+        kind,
+        { POSITION: 19, NORMAL: 13, TEXCOORD_0: 17, TANGENT: 15, _LINK: 15 }[name],
+      )
     }
     enc.SetSpeedOptions(4, 4)
     // Sequential encoding preserves face order and attribute seams.
@@ -141,6 +145,9 @@ async function compile() {
       'KHR_materials_ior',
       'KHR_materials_emissive_strength',
     )
+  }
+  if (wheels) g.materials[0].name = 'Cast alloy / molded rubber / ground stainless'
+  if (front || wheels) {
     const scene = g.scenes[g.scene]
     for (const [i, node] of g.nodes.entries()) {
       const parent = node.extras.parentPart

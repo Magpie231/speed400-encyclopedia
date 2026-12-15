@@ -1,3 +1,4 @@
+import { runningGear, driveId } from './runningGear.mjs'
 import * as T from 'three'
 
 const carried = [
@@ -46,6 +47,9 @@ export function frontEnd(find, warmup) {
 
 // Called after PartsRig has reset and posed the catalog roots for this frame.
 export function viewerFront({ partRegistry, explodeState }, { useShowroom }, { suspensionState }) {
+  let gear,
+    previousDrive,
+    distance = 0
   let rig,
     previous,
     time = -1
@@ -63,6 +67,21 @@ export function viewerFront({ partRegistry, explodeState }, { useShowroom }, { s
         state.setDemoReady('ignition', !!rig)
         time = -1
       }
+      const drive = partRegistry.get(driveId)
+      if (drive?.object !== previousDrive || (!gear && drive?.compiled)) {
+        gear?.dispose()
+        previousDrive = drive?.object
+        gear = drive?.compiled ? runningGear(find) : null
+        state.setDemoReady('drivetrain', !!gear)
+        distance = 0
+      }
+      if (gear) {
+        if (state.demos.drivetrain) distance += Math.min(dt, 0.1) * 0.85
+        drive.object.position
+          .copy(drive.basePosition)
+          .addScaledVector(drive.explodeLocal, explodeState.amount)
+        gear.update(distance, suspensionState.travel)
+      }
       if (!rig) return
       time = state.demos.ignition ? (time < 0 ? 0 : time + dt) : -1
       const travel = suspensionState.travel
@@ -79,6 +98,8 @@ export function viewerFront({ partRegistry, explodeState }, { useShowroom }, { s
     },
     dispose() {
       rig?.dispose()
+      gear?.dispose()
+      if (gear) useShowroom.getState().setDemoReady('drivetrain', false)
       useShowroom.getState().setDemoReady('ignition', false)
     },
   }

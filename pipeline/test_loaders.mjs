@@ -58,7 +58,8 @@ global.Worker = class {
     this.pending.then((w) => w.terminate())
   }
 }
-const front = process.env.ACTIVE_MODULE === '03_front_end_steering'
+const wheels = process.env.ACTIVE_MODULE === '04_wheels_brakes_rear'
+const front = wheels || process.env.ACTIVE_MODULE === '03_front_end_steering'
 const powertrain = front || process.env.ACTIVE_MODULE === '02_powertrain_tr400'
 const draco = new DRACOLoader().setDecoderPath('https://local.invalid/draco/gltf/')
 const ktx = new KTX2Loader()
@@ -97,6 +98,15 @@ try {
     assert(lens.transmission > 0.95)
     assert.equal(scene.getObjectByName('LCD').material.emissiveMap.mipmaps.length, 13)
   }
+  if (wheels) {
+    const bytes = fs.readFileSync('public/assets/models/04_wheels_brakes_rear.glb')
+    const asset = await loader.parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+      '',
+    )
+    assert.equal(asset.scene.children.length, 11)
+    scene.add(...asset.scene.children.slice())
+  }
   for (const m of scene.children) {
     console.log(m.name, m.geometry.attributes.position.count, m.position.toArray(), m.material.type)
     for (const k of [
@@ -120,15 +130,18 @@ try {
     if (front)
       Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/03_front_end_steering.rig.json')))
   }
+  if (wheels)
+    Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/04_wheels_brakes_rear.rig.json')))
   const path = process.env.PARTS_CATALOG ?? 'data/parts_catalog.json'
   const catalog = process.env.PARTS_CATALOG || fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : null
   const parts = catalog?.parts.filter(
     (p) =>
+      (wheels && p.subsystem === '04_wheels_brakes_rear') ||
       (front && p.subsystem === '03_front_end_steering') ||
       p.subsystem === '01_chassis_frame' ||
       (powertrain && p.subsystem === '02_powertrain_tr400'),
   )
-  if (powertrain) assert.equal(parts.length, front ? 17 : 10)
+  if (powertrain) assert.equal(parts.length, wheels ? 28 : front ? 17 : 10)
   const home = new Map(scene.children.map((m) => [m.name, m.position.clone()]))
   const fx = inspection(scene, scene, catalog, rig)
   if (front) {
@@ -172,6 +185,47 @@ try {
     assert(Math.abs(axle.y - rearAxle.y - fraction * 0.13) < 1e-7)
   }
   assert(arm.rotation.x === 0)
+  if (wheels) {
+    const get = (name) => scene.getObjectByName(name)
+    const chain = get('RollerChain'),
+      output = get('Countershaft'),
+      rod = get('DamperRod')
+    const pin = arm.worldToLocal(rod.getWorldPosition(new T.Vector3()))
+    const origin = output.getWorldPosition(new T.Vector3())
+    const vertices = chain.geometry.attributes.position
+    const rest = vertices.array.slice()
+    assert.equal(new Set(chain.geometry.attributes._link.array.map(Math.round)).size, 104)
+    fx.spin(0.85)
+    for (let i = 0; i <= 8; i++) {
+      fx.suspension(i / 8)
+      fx.update(0.05)
+      scene.updateMatrixWorld(true)
+      const axle = arm.localToWorld(local.clone())
+      assert(rod.getWorldPosition(new T.Vector3()).distanceTo(arm.localToWorld(pin.clone())) < 1e-6)
+      assert(output.getWorldPosition(new T.Vector3()).distanceTo(origin) < 1e-6)
+      assert(get('PART_DRIVE_CHAIN_SPROCKET').position.distanceTo(axle) < 1e-6)
+      const d = (i + 1) * 0.05 * 0.85
+      for (const m of scene.children) {
+        if (/TIRE|WHEEL|DISC|RING_F|DRIVE_CHAIN/.test(m.name)) {
+          const front = m.name.includes('FRONT') || m.name.endsWith('RING_F')
+          assert(Math.abs(m.rotation.x - d / (front ? 0.2929 : 0.3059)) < 1e-6)
+          if (!front) assert(m.position.distanceTo(axle) < 1e-6)
+        }
+        if (m.name.includes('CALIPER')) assert.equal(m.rotation.x, 0)
+      }
+      assert(!vertices.array.every((v, j) => v === rest[j]))
+      if (process.env.WHEEL_SWEEP) {
+        const world = vertices.clone().applyMatrix4(chain.matrixWorld)
+        fs.writeFileSync(process.env.WHEEL_SWEEP + '/chain-' + i + '.bin', Buffer.from(world.array.buffer))
+      }
+    }
+    fx.spin(-0.85)
+    fx.suspension(0)
+    for (let i = 0; i <= 8; i++) fx.update(0.05)
+    assert(vertices.array.every((v, j) => Math.abs(v - rest[j]) < 1e-6))
+    fx.spin(0)
+    console.log('Wheel and rotor spin, chain motion, fixed output and both shock seats passed')
+  }
   if (parts) {
     assert.deepEqual(parts.map((p) => p.id).sort(), [...home.keys()].sort())
     for (const part of parts) {
@@ -211,7 +265,18 @@ try {
     const led = scene.getObjectByName('DRL').material
     const lampRecord = driver.capture(led)
     const partRegistry = new Map(
-      scene.children.map((object) => [object.name, { object, compiled: true, materials: [lampRecord] }]),
+      scene.children.map((object) => [
+        object.name,
+        {
+          object,
+          compiled: true,
+          materials: [lampRecord],
+          basePosition: object.position.clone(),
+          explodeLocal: new T.Vector3(),
+          parentInverse: new T.Quaternion(),
+          parentScale: new T.Vector3(1, 1, 1),
+        },
+      ]),
     )
     const wheel = new T.Group()
     const basePosition = new T.Vector3(0, 0.2929, 0.6885)
@@ -225,6 +290,10 @@ try {
     const state = {
       demos: { ignition: false },
       setDemoReady(key, value) {
+        if (key === 'drivetrain') {
+          this.driveReady = value
+          return
+        }
         assert.equal(key, 'ignition')
         this.ready = value
       },
@@ -237,6 +306,13 @@ try {
     )
     adapter.update(0)
     assert(state.ready && led.emissiveIntensity === 0)
+    if (wheels) {
+      assert(state.driveReady)
+      state.demos.drivetrain = true
+      adapter.update(0.05)
+      assert(Math.abs(wheel.rotation.x - (0.85 * 0.05) / 0.2929) < 1e-6)
+      state.demos.drivetrain = false
+    }
     state.demos.ignition = true
     for (let i = 0; i < 10; i++) adapter.update(0.1)
     assert(lampRecord.u.warmup.value === 1 && led.emissiveIntensity > 1.05)

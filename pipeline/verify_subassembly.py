@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'pipeline'))
 from assembly import FRONT,front_fitment,CHASSIS, ENGINE, DIST, fitment, read_glb
 module = os.getenv('ACTIVE_MODULE',CHASSIS)
-assert module in (CHASSIS,ENGINE,FRONT)
+import running_gear as rg
+assert module in (CHASSIS,ENGINE,FRONT,rg.MODULE)
+wheels=module==rg.MODULE
 front=module==FRONT
 powertrain = module == ENGINE
 D = DIST/module if module!=CHASSIS else DIST
@@ -35,6 +37,15 @@ env = world.nodes.new('ShaderNodeTexEnvironment')
 env.image = bpy.data.images.load(str(asset/'hdri/studio_showroom_4k.exr'))
 world.links.new(env.outputs[0],world.nodes['Background'].inputs[0])
 world.nodes['Background'].inputs[1].default_value = 1.25
+if wheels:
+    # Keep the EXR available to reflections while hiding its luminous strips
+    # from the low camera. Match the distant end of the cyclorama.
+    rays=world.nodes.new('ShaderNodeLightPath')
+    mix=world.nodes.new('ShaderNodeMixRGB')
+    world.links.new(rays.outputs['Is Camera Ray'],mix.inputs[0])
+    world.links.new(env.outputs[0],mix.inputs[1])
+    mix.inputs[2].default_value=(.0144,.0176,.0264,1)
+    world.links.new(mix.outputs[0],world.nodes['Background'].inputs[0])
 camera = bpy.data.objects.new('Inspection camera',bpy.data.cameras.new('Optics'))
 scene.collection.objects.link(camera)
 scene.camera = camera
@@ -91,25 +102,35 @@ def decoded(label,work):
 pbr,textures=decoded(module,D)
 parts=read_glb(module,pbr)
 frame=[]
-def reference(label,work):
+def reference(label,work,images=None):
     for name in ('albedo','normal','orm','finish'):
         data=Image.frombytes('RGBA',(4096,4096),(work/(name+'.rgba')).read_bytes())
-        data.convert('RGB').save(work/(name+'-decoded.png'))
-    mat,_=decoded(label,work)
+        data.convert('RGB').save(work/(name+'-decoded.png'),compress_level=1)
+    mat,maps=decoded(label,work)
+    if images is not None: images.update(maps)
     refs=read_glb(label,mat)
     for ob in refs: ob.hide_select=True
     return refs
 
-if front or powertrain:
+if front or powertrain or wheels:
     frame=reference(CHASSIS,DIST)
 if powertrain:
     fitment(frame,parts)
-if front:
+if front or wheels:
     frame+=reference(ENGINE,DIST/ENGINE)
-    front_fitment(frame,parts)
+    if wheels:
+        import wheel_fit
+        optics={}
+        frame+=reference(FRONT,DIST/FRONT,optics)
+        wheel_fit.verify(frame,parts)
+        wheel_fit.sweep(D)
+        wheel_fit.brake_clearance()
+    else:
+        front_fitment(frame,parts)
+        optics=textures
     scene.cycles.max_bounces=7
     scene.cycles.transmission_bounces=5
-    for ob in parts:
+    for ob in (frame if wheels else parts):
         if ob.name not in ('Lens','GaugeGlass','DRL','LCD'): continue
         m,new,link,bs=material(ob.name)
         ob.data.materials[0]=m
@@ -122,7 +143,7 @@ if front:
             ob.visible_shadow=False
         else:
             tex=new('ShaderNodeTexImage')
-            tex.image=textures['albedo'].image
+            tex.image=optics['albedo'].image
             link(tex.outputs[0],bs.inputs['Base Color'])
             bs.inputs['Roughness'].default_value=.36
             if ob.name=='DRL':
@@ -169,7 +190,7 @@ ground=bpy.context.object
 ground.name=ground.data.name='Studio cyclorama'
 ground.data.materials.append(floor)
 # Temporary studio plinth beneath the isolated frame.
-ground.location.z = .155 if powertrain or front else .255
+ground.location.z = -.0003 if wheels else .155 if powertrain or front else .255
 clay,new,link,bs = material('Wire on porcelain')
 wire = new('ShaderNodeWireframe')
 wire.use_pixel_size = True
@@ -207,8 +228,8 @@ if front:
     bs.inputs['Roughness'].default_value=.97
     flag.data.materials.append(card)
 preview = bool(os.getenv('PREVIEW'))
-# Supersample each 1248 x 936 tile at twice its linear resolution on module 03.
-W,H=(800,600) if preview else ((2496,1872) if front else (3840,2880))
+# Supersample each 1248 x 936 tile at twice its linear resolution for 03 and 04.
+W,H=(800,600) if preview else ((2496,1872) if front or wheels else (3840,2880))
 names=['front','rear','overlay','macro','wire','channels']
 def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
     scene.render.resolution_x=W
@@ -219,6 +240,9 @@ def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
     scene.view_settings.view_transform='Standard' if i in (2,5) else 'AgX'
     scene.view_settings.look='None' if i in (2,5) else 'AgX - Medium High Contrast'
     scene.view_settings.exposure=0 if i in (2,5) else .42
+    if wheels:
+        if i==4: wire.inputs[0].default_value=.72
+        if not preview and i in (0,1,3): scene.cycles.samples=48 if i==3 else 32
     if front:
         scene.cycles.sample_clamp_direct=0
         scene.cycles.sample_clamp_indirect=0
@@ -252,7 +276,16 @@ def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
 
 # Blender -Y is the motorcycle's forward direction.
 ppm=663/1.377
-if front:
+if wheels:
+    render(0,(2.93,-2.42,1.36),(0,0,.565))
+    render(1,(-2.89,2.38,1.51),(0,0,.55))
+    # Centre the entire right panel, including its dimension lines.
+    side=(0,(756.5-715)/ppm,(765-493)/ppm)
+    render(2,(-3,*side[1:]),side,overlay,ortho=1264/ppm)
+    render(3,(.534,-.536,.398),(.084,-.593,.35),lens=69)
+    render(4,(3.37,-1.40,1.29),(0,0,.40),clay)
+    render(5,(-3.48,1.31,1.23),(0,0,.40),diagnostic)
+elif front:
     render(0,(-1.99,-2.48,1.44),(0,.025,.675))
     render(1,(1.67,2.75,1.63),(0,.028,.655))
     render(2,(-3,.035,.684),(0,.035,.684),overlay,ortho=780/ppm)
@@ -280,11 +313,11 @@ draw=ImageDraw.Draw(sheet)
 def font(size,bold=False):
     return ImageFont.truetype('DejaVuSans'+('-Bold' if bold else '')+'.ttf',size)
 draw.text((48,30),'SPEED 400',font=font(50,True),fill='#f0f4f8')
-draw.text((423,41),'03    /    FRONT END  +  STEERING' if front else '02    /    TR400  +  EXHAUST' if powertrain else '01    /    CHASSIS  +  FRAME',font=font(33),fill='#aec0cc')
-draw.text((3790,46),'43 mm   USD     /     140 mm   STROKE     /     24.6°   RAKE' if front else '398.15 cc     /     DOHC SINGLE     /     7   ASSEMBLIES' if powertrain else '1 377 mm   WHEELBASE      /      24.6°   RAKE      /      3   ASSEMBLIES',
+draw.text((423,41),'04    /    WHEELS  +  BRAKES  +  REAR SUSPENSION' if wheels else '03    /    FRONT END  +  STEERING' if front else '02    /    TR400  +  EXHAUST' if powertrain else '01    /    CHASSIS  +  FRAME',font=font(33),fill='#aec0cc')
+draw.text((3790,46),'17 IN   ALLOY     /     300 + 230 mm   DISCS     /     130 mm   TRAVEL' if wheels else '43 mm   USD     /     140 mm   STROKE     /     24.6°   RAKE' if front else '398.15 cc     /     DOHC SINGLE     /     7   ASSEMBLIES' if powertrain else '1 377 mm   WHEELBASE      /      24.6°   RAKE      /      3   ASSEMBLIES',
           fill='#9cc2d0',font=font(23,True),anchor='ra')
 titles=['Front three-quarter','Rear three-quarter','Orthographic registration',
-        'Key-on instrument cluster' if front else 'TR Series badge and machined fins' if powertrain else 'Pivot and mounting hardware','Clay and wireframe','Roughness and metallic']
+        'ByBre radial caliper and rotor' if wheels else 'Key-on instrument cluster' if front else 'TR Series badge and machined fins' if powertrain else 'Pivot and mounting hardware','Clay and wireframe','Roughness and metallic']
 for i,n in enumerate(names):
     x=32+(i%3)*1264
     y=120+(i//3)*1012
@@ -293,13 +326,24 @@ for i,n in enumerate(names):
         im=Image.alpha_composite(Image.new('RGBA',im.size,'#232b34'),im)
     if i==2:
         # Right profile, wheel centres 425/1088 and ground line y=765.
-        cy=765-(.684 if front else .54)*ppm
-        cx=756.5-(.035 if front else .085)*ppm
-        r=390 if front else 360
+        cy=493 if wheels else 765-(.684 if front else .54)*ppm
+        cx=715 if wheels else 756.5-(.035 if front else .085)*ppm
+        r=632 if wheels else 390 if front else 360
         bg=Image.open(ROOT/'refs/speed400_ortho_4view.png').convert('RGBA')
         bg=bg.transform(im.size,Image.Transform.EXTENT,(cx-r,cy-r*.75,cx+r,cy+r*.75),Image.Resampling.BICUBIC)
         im.putalpha(im.getchannel('A').point(lambda a:round(.35*a)))
         im=Image.alpha_composite(bg,im)
+        if wheels:
+            panel=Image.new('RGBA',im.size,'#212b35')
+            margin=round(im.height*(1-694/948)/2)
+            panel.paste(im.crop((0,margin,im.width,im.height-margin)),(0,margin))
+            legend=ImageDraw.Draw(panel)
+            for row,labels in enumerate([('04   /   AXLE REGISTRATION','01 + 02 + 03 + 04'),('REAR     Z −0.6885 m','FRONT     Z +0.6885 m')]):
+                baseline=margin//2 if row==0 else im.height-margin//2
+                for j,txt in enumerate(labels):
+                    legend.text((int(im.width*(.967 if j else .033)),baseline),txt,
+                        font=font(round(im.width*.022),True),fill='#9dd9eb',anchor='rm' if j else 'lm')
+            im=panel
     sheet.paste(im.convert('RGB').resize((1248,936),Image.Resampling.LANCZOS),(x,y))
     draw.text((x+10,y+950),f'0{i+1}',font=font(28,True),fill='#7fcef0')
     draw.text((x+82,y+948),titles[i],font=font(30,True),fill='#ecf1f5')
