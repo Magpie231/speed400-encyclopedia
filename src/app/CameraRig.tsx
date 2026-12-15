@@ -139,8 +139,8 @@ export function CameraRig() {
       };
     }
     lastHome.current = homeNonce;
-    // Runs once per focus request; viewport size is read fresh, not a trigger.
-  }, [selectedId, explode, focusNonce, homeNonce]);
+    // Runs once per focus request, and again when the viewport changes shape.
+  }, [selectedId, explode, focusNonce, homeNonce, size.width, size.height]);
 
   useEffect(() => () => camera.clearViewOffset(), [camera]);
 
