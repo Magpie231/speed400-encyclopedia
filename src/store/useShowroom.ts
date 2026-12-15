@@ -99,6 +99,11 @@ function initialFromUrl(): Pick<ShowroomState, 'selectedId' | 'viewMode' | 'expl
 export const IGNITION_RELAY_DELAY_MS = 420;
 let relayTimer = 0;
 
+/** State changes that end a running tour and put the view back as it was before it. */
+function leaveTour(state: ShowroomState): Partial<ShowroomState> {
+  return state.tour ? { tour: null, tourRestore: null, ...(state.tourRestore ?? {}) } : {};
+}
+
 const AUDIO_KEY = 'speed400.audio';
 
 function storedAudio(): Pick<ShowroomState, 'audioMuted' | 'audioVolume'> {
@@ -143,6 +148,8 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
     if (id && !part) return;
     const { activeSubsystems, focusNonce } = get();
     set({
+      // A tour is about its current part: clearing the selection ends it.
+      ...(part ? {} : leaveTour(get())),
       selectedId: part ? part.id : null,
       focusNonce: focusNonce + 1,
       // Selecting a part from search or a chip re-enables its subsystem.
@@ -189,9 +196,8 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   },
 
   endTour: () => {
-    const { tour, tourRestore, focusNonce } = get();
-    if (!tour) return;
-    set({ tour: null, tourRestore: null, ...(tourRestore ?? {}), focusNonce: focusNonce + 1 });
+    if (!get().tour) return;
+    set({ ...leaveTour(get()), focusNonce: get().focusNonce + 1 });
   },
 
   toggleMute: () => {
@@ -236,13 +242,13 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
     const selected = getPart(selectedId);
     set({
       activeSubsystems: next,
-      // A hidden part cannot stay selected.
-      selectedId: selected && !next.includes(selected.subsystem) ? null : selectedId,
+      // A hidden part cannot stay selected, and a tour cannot go on without its part.
+      ...(selected && !next.includes(selected.subsystem) ? { ...leaveTour(get()), selectedId: null } : {}),
     });
   },
 
   setTurntable: (turntable) => set({ turntable }),
   setAssetSource: (assetSource) => set({ assetSource }),
   resetView: () =>
-    set({ selectedId: null, focusNonce: get().focusNonce + 1, homeNonce: get().homeNonce + 1 }),
+    set({ ...leaveTour(get()), selectedId: null, focusNonce: get().focusNonce + 1, homeNonce: get().homeNonce + 1 }),
 }));

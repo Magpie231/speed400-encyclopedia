@@ -28,7 +28,18 @@ const MOVED = [
 
 let gear: ReturnType<typeof runningGear> = null;
 let driveObject: Object3D | undefined;
+/** Building at rest was tried for this drive object and the rig's parts were not all there. */
+let unavailable = false;
 const find = (id: string) => partRegistry.get(id)?.object;
+
+/**
+ * True while module 04 is loaded but its rig is not built yet. The suspension demo must
+ * settle to rest and wait: a cycling suspension is never exactly at zero travel.
+ */
+export function runningGearNeedsRest(): boolean {
+  const drive = partRegistry.get(driveId);
+  return drive?.compiled === true && !unavailable && (!gear || drive.object !== driveObject);
+}
 
 /**
  * @param sceneAlreadyUpdated true when called after three has updated world matrices for
@@ -39,10 +50,15 @@ export function poseRunningGear(sceneAlreadyUpdated: boolean): void {
   if (drive?.object !== driveObject) {
     driveObject = drive?.object;
     gear = null;
+    unavailable = false;
   }
   if (!drive?.compiled) return;
   // The rig records its rest shapes when it is built, so build it only at rest.
-  if (!gear && suspensionState.travel === 0) gear = runningGear(find);
+  // (PartsRig holds the suspension demo at rest until this has happened.)
+  if (!gear && !unavailable && suspensionState.travel === 0) {
+    gear = runningGear(find);
+    unavailable = !gear;
+  }
   if (!gear) return;
 
   drive.object.position.copy(drive.basePosition).addScaledVector(drive.explodeLocal, explodeState.amount);
