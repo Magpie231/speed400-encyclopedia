@@ -345,6 +345,9 @@ try {
       adapter.update(0.05)
       assert(Math.abs(wheel.rotation.x - (0.85 * 0.05) / 0.2929) < 1e-6)
       state.demos.drivetrain = false
+      adapter.update(0.1, 0.5)
+      adapter.update(0.1, 0)
+      assert(Math.abs(wheel.rotation.x - (0.85 * 0.1) / 0.2929) < 1e-6)
     }
     state.demos.ignition = true
     for (let i = 0; i < 10; i++) adapter.update(0.1)
@@ -392,10 +395,104 @@ try {
   seconds = 0.8
   driver.apply(rec, 0, 1, accent)
   assert.equal(shader.uniforms.sweep.value, 1)
-  assert(mat.alphaHash && mat.depthWrite && mat.map === arm.material.map)
+  assert(!mat.alphaHash && mat.transparent && !mat.depthWrite && mat.map === arm.material.map)
+  assert.equal(mat.stencilFunc, T.NotEqualStencilFunc)
+  driver.apply(rec, 0, 0, accent)
+  assert(!mat.transparent && mat.depthWrite && !mat.stencilWrite)
   driver.restore(rec)
   assert.deepEqual([mat.onBeforeCompile, mat.onBeforeRender, mat.customProgramCacheKey, mat.alphaHash], saved)
   mat.dispose()
+  if (body) {
+    const viewerScene = new T.Scene()
+    viewerScene.add(scene)
+    const registry = new Map()
+    for (const part of parts) {
+      const object = scene.getObjectByName(part.id)
+      const materials = []
+      object.traverse((mesh) => {
+        if (!mesh.isMesh) return
+        mesh.material = mesh.material.clone()
+        materials.push(driver.capture(mesh.material))
+      })
+      registry.set(part.id, { part, object, materials, compiled: true, pickable: true })
+    }
+    const explode = { amount: 0 }
+    const loaded = new Set()
+    const links = driver.connect(registry, explode, async (id) => {
+      assert(!loaded.has(id))
+      loaded.add(id)
+      return JSON.parse(fs.readFileSync('public/assets/models/' + id + '.rig.json'))
+    })
+    const frame = { selectedId: null, photoMode: false }
+    links.update(frame)
+    await Promise.resolve()
+    explode.amount = 1
+    links.update(frame)
+    assert.equal(loaded.size, 5)
+    let total = 0,
+      ranges = 0
+    const ribbons = () => viewerScene.children.filter((c) => c.name === 'Interaction path')
+    const accent = new T.Color('#ffb24a')
+    for (const record of registry.values()) {
+      record.object.traverse((mesh) => {
+        const meta = rig[mesh.name]
+        if (!meta?.release.length) return
+        const release = mesh.geometry.attributes.releaseX
+        assert.equal(release.count, meta.vertices)
+        const compiled = { ...T.ShaderLib.physical, uniforms: {} }
+        mesh.material.onBeforeCompile(compiled)
+        assert(compiled.vertexShader.includes('releaseX*lift'))
+        assert.equal(compiled.uniforms.lift.value, 0.029)
+        for (const [start, end, sign] of meta.release) {
+          assert(release.array.subarray(start, end).every((v) => v === sign))
+          ranges++
+        }
+      })
+      frame.selectedId = record.part.id
+      for (const other of registry.values()) for (const v of other.materials) driver.apply(v, 0.4, 1, accent)
+      links.update(frame)
+      for (const v of record.materials) {
+        assert(!v.material.transparent && v.material.depthWrite && !v.material.alphaHash)
+        assert.equal(v.material.stencilZPass, T.ReplaceStencilOp)
+        assert.equal(v.u.ghost.value, 0)
+      }
+      const expected = record.part.interacts_with.map((e) => e.target_id).sort()
+      assert.deepEqual(
+        ribbons()
+          .map((o) => o.userData.target)
+          .sort(),
+        expected,
+      )
+      total += expected.length
+      const path = ribbons()[0]
+      const before = path.material.uniforms.source.value.clone()
+      record.object.position.x += 0.2
+      seconds += 0.05
+      links.update(frame)
+      assert(Math.abs(path.material.uniforms.source.value.x - before.x - 0.2) < 1e-5)
+      assert.equal(path.material.uniforms.t.value, seconds)
+      record.object.position.x -= 0.2
+    }
+    assert.equal(total, 107)
+    frame.photoMode = true
+    links.update(frame)
+    assert.equal(ribbons().length, 0)
+    frame.photoMode = false
+    explode.amount = 0
+    links.update(frame)
+    assert(ribbons().length)
+    links.dispose()
+    assert.equal(ribbons().length, 0)
+    for (const record of registry.values()) {
+      record.object.traverse((mesh) => assert(!mesh.geometry?.attributes.releaseX))
+      for (const visual of record.materials) {
+        driver.restore(visual)
+        assert(!visual.material.stencilWrite && !visual.material.transparent && visual.material.depthWrite)
+      }
+    }
+    assert.equal(scene.getObjectByName('TailLens').material.transmission, 0.96)
+    console.log(total, 'viewer paths and', ranges, 'fastener ranges passed')
+  }
   console.log('GLTFLoader, Draco, KTX2, and rig passed')
 } finally {
   draco.dispose()

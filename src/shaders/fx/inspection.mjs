@@ -12,7 +12,56 @@ const delta = {
 }
 const uniform = (value) => ({ value })
 const ease = (t, a, b) => T.MathUtils.smoothstep(t, a, b)
-const center = (o) => new T.Box3().setFromObject(o).getCenter(new T.Vector3())
+// A reserved stencil bit protects every covered hero sample, even where a
+// translucent part is geometrically closer to the eye.
+export const contourMask = {
+  stencilWrite: true,
+  stencilWriteMask: 0,
+  stencilFuncMask: 1,
+  stencilRef: 1,
+  stencilFunc: T.NotEqualStencilFunc,
+  stencilZPass: T.KeepStencilOp,
+}
+const heroMask = {
+  ...contourMask,
+  stencilFunc: T.AlwaysStencilFunc,
+  stencilWriteMask: 1,
+  stencilZPass: T.ReplaceStencilOp,
+}
+
+export function surfaceState(mat) {
+  const keys = ['transparent', 'depthWrite', 'alphaHash', ...Object.keys(contourMask)]
+  if (mat.isMeshPhysicalMaterial) keys.push('transmission')
+  return Object.fromEntries(keys.map((key) => [key, mat[key]]))
+}
+
+export function setGhost({ material, u, state }, amount, hero = false) {
+  const ghost = !hero && amount > 0.01
+  u.ghost.value = ghost ? amount : 0
+  const transparent = ghost || state.transparent
+  const transmission = ghost && material.isMeshPhysicalMaterial ? 0 : state.transmission
+  const change = material.transparent !== transparent || material.transmission !== transmission
+  const mask = ghost ? contourMask : hero ? heroMask : state
+  for (const key in contourMask) material[key] = mask[key]
+  material.transparent = transparent
+  material.alphaHash = false
+  material.depthWrite = ghost ? false : state.depthWrite
+  if (material.isMeshPhysicalMaterial) material.transmission = transmission
+  if (change) material.needsUpdate = true
+}
+
+export function releaseAttribute(geometry, rig) {
+  const count = geometry.attributes.position.count
+  if (count !== rig.vertices) throw Error('Stale fastener rig for ' + geometry.name)
+  const release = new Float32Array(count)
+  for (const [a, b, sign] of rig.release) {
+    if (!(a >= 0 && a < b && b <= count && Math.abs(sign) === 1)) throw Error('Invalid fastener range')
+    release.fill(sign, a, b)
+  }
+  return new T.BufferAttribute(release, 1)
+}
+
+export const fastenerLift = (amount) => 0.029 * ease(amount, 0, 0.44)
 
 function surface(mesh, rig) {
   const original = mesh.material,
@@ -21,21 +70,21 @@ function surface(mesh, rig) {
   mat.onBeforeCompile = original.onBeforeCompile
   mat.customProgramCacheKey = () => original.customProgramCacheKey()
   mesh.material = mat
-  const release = new Float32Array(geometry.attributes.position.count)
-  if (rig) {
-    if (release.length !== rig.vertices) throw Error('Stale chassis rig for ' + mesh.name)
-    for (const [a, b, sign] of rig.release) release.fill(sign, a, b)
-  }
-  geometry.setAttribute('releaseX', new T.BufferAttribute(release, 1))
+  const prior = geometry.getAttribute('releaseX')
+  const hardware = !!rig?.release.length
+  if (hardware) geometry.setAttribute('releaseX', releaseAttribute(geometry, rig))
   geometry.computeBoundingBox()
   const { min, max } = geometry.boundingBox
-  const u = patchSurface(mat, true)
+  const u = patchSurface(mat, hardware)
   u.span.value.set(min.z, Math.max(0.001, max.z - min.z))
   return {
     u,
+    material: mat,
+    state: surfaceState(mat),
     dispose() {
       mesh.material = original
-      geometry.deleteAttribute('releaseX')
+      if (prior) geometry.setAttribute('releaseX', prior)
+      else if (hardware) geometry.deleteAttribute('releaseX')
       mat.dispose()
     },
   }
@@ -46,6 +95,7 @@ export function patchSurface(mat, releaseHardware = false) {
   const previous = mat.onBeforeCompile
   const cacheKey = mat.customProgramCacheKey()
   const u = {
+    hardware: uniform(releaseHardware),
     scanColor: uniform(new T.Color().setRGB(0.18, 0.72, 1)),
     sweep: uniform(1),
     rim: uniform(0),
@@ -59,22 +109,21 @@ export function patchSurface(mat, releaseHardware = false) {
   const guide = mat.name === 'DRL'
   const display = mat.name === 'LCD'
   if (guide) u.warmup = { value: 1 }
-  // Alpha hashing keeps an opaque depth buffer for intersecting ghosts.
-  mat.alphaHash = true
+  mat.alphaHash = false
   mat.customProgramCacheKey = () =>
     cacheKey +
     (lacquer ? '-lacquer' : guide ? '-guide' : display ? '-lcd' : '') +
-    (releaseHardware ? '-inspection-rig' : '-inspection')
+    (u.hardware.value ? '-inspection-rig' : '-inspection')
   mat.onBeforeCompile = (s, r) => {
     previous.call(mat, s, r)
     Object.assign(s.uniforms, u)
     s.vertexShader =
-      (releaseHardware ? 'attribute float releaseX; uniform float lift;' : '') +
+      (u.hardware.value ? 'attribute float releaseX; uniform float lift;' : '') +
       'varying float planeZ;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        ${releaseHardware ? 'transformed.x += releaseX*lift;' : ''}
+        ${u.hardware.value ? 'transformed.x += releaseX*lift;' : ''}
         planeZ=position.z;`,
       )
     s.fragmentShader =
@@ -83,24 +132,21 @@ export function patchSurface(mat, releaseHardware = false) {
       uniform vec2 span;
       uniform vec3 scanColor;
       ` +
-      s.fragmentShader
-        .replace(
-          '#include <alphahash_fragment>',
-          `
-        diffuseColor.a *= mix(1.,.26,ghost);
-        #include <alphahash_fragment>`,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `
-        float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+      s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+        float edge=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
         float stripe=exp(-pow(abs((planeZ-span.x)/span.y-(1.4*sweep-.2))*24.,2.));
-        float luminance=dot(outgoingLight,vec3(.2126,.7152,.0722));
-        outgoingLight=mix(outgoingLight,vec3(.33,.57,.76)*(.27+luminance+edge),ghost);
+        float ghostFade=smoothstep(.01,.53,ghost);
+        float line=smoothstep(.09,.78,edge);
+        float linked=max(nearby,smoothstep(.15,.4,rim));
+        vec3 blueprint=mix(vec3(.035,.18,.34),vec3(.14,.70,1.12),line);
         outgoingLight+=scanColor*rim*(edge*(1.35+.09*sin(clock*4.))+stripe*.86);
         outgoingLight+=vec3(1.,.43,.1)*nearby*edge*.8;
-        #include <opaque_fragment>`,
-        )
+        outgoingLight=mix(outgoingLight,blueprint*(1.+.43*linked),ghostFade);
+        #include <opaque_fragment>
+        if(ghost>0.) gl_FragColor.a*=mix(.24,(.022+.24*line)*(1.+.65*linked),ghostFade);`,
+      )
     if (lacquer) {
       // Follow the painted surface through explode and inspection. Filter
       // subpixel flakes but keep the larger clearcoat ripple independent.
@@ -154,36 +200,96 @@ export function patchSurface(mat, releaseHardware = false) {
   return u
 }
 
-function ribbon(scene, a, b) {
-  const spline = new T.QuadraticBezierCurve3()
+// Local offsets in metres from the bar and mirror pivots in module 03.
+// The brake and clutch actuators are on opposite sides of the bar.
+function attachment(object, other) {
+  if (!object.isMesh) return null
+  if (object.name === 'PART_CONTROLS_HANDLEBAR') {
+    if (other.name === 'PART_BRAKE_FRONT_CALIPER_BYBRE') return new T.Vector3(-0.175, 0.029, 0.044)
+    if (other.name === 'PART_ENGINE_CLUTCH_COVER') return new T.Vector3(0.212, 0.013, 0.027)
+    if (other.name === 'PART_CONTROLS_MIRRORS_BAREND') return new T.Vector3(-0.371, 0.02, -0.05)
+    return new T.Vector3(0.0125, -0.035, 0.026)
+  }
+  if (object.name === 'PART_CONTROLS_MIRRORS_BAREND') return new T.Vector3(-0.384, 0.017, -0.011)
+  return null
+}
+
+// A camera-facing strip follows a quadratic curve. Only the endpoints
+// change as the bike moves, so no per-frame tube meshes are allocated.
+export function ribbon(scene, a, b, relationship = '') {
+  const hydraulic =
+    [a, b].some((o) => o.name === 'PART_CONTROLS_HANDLEBAR') &&
+    [a, b].some((o) => o.name === 'PART_BRAKE_FRONT_CALIPER_BYBRE')
+  const signal = /feeds|controls|modulated|signal|powered/.test(relationship)
+  const color = new T.Color(hydraulic ? 0x20dfff : signal ? 0x86a6ff : 0xffac45)
+  const uniforms = {
+    t: uniform(0),
+    ink: uniform(color),
+    source: uniform(new T.Vector3()),
+    dest: uniform(new T.Vector3()),
+    direction: uniform(/ by$| via$/.test(relationship) ? -1 : 1),
+  }
   const material = new T.ShaderMaterial({
+    ...contourMask,
     transparent: true,
     depthWrite: false,
-    uniforms: { t: uniform(0) },
-    vertexShader: `varying float along;void main(){along=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying float along;uniform float t;
-      void main(){float pulse=pow(fract(along*3.-t),5.);
-        gl_FragColor=vec4(vec3(1.,.43,.09)*(1.+pulse),.19+.72*pulse);}`,
+    depthTest: false,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    uniforms,
+    vertexShader: `varying vec2 flow;
+      uniform vec3 source,dest; uniform float direction;
+      void main(){
+        flow=uv;
+        vec3 a=(viewMatrix*vec4(source,1.)).xyz;
+        vec3 b=(viewMatrix*vec4(dest,1.)).xyz;
+        vec2 chord=b.xy-a.xy;
+        vec2 side=normalize(vec2(-chord.y,chord.x)+vec2(1e-6));
+        vec2 arc=direction*side*clamp(length(chord)*.27,.032,.2);
+        vec3 p=mix(a,b,uv.x);
+        p.xy+=arc*4.*uv.x*(1.-uv.x);
+        vec2 tangent=chord+arc*4.*(1.-2.*uv.x);
+        vec2 width=normalize(vec2(-tangent.y,tangent.x)+vec2(1e-6));
+        p.xy+=width*(uv.y-.5)*clamp(-p.z*.004,.0025,.013);
+        gl_Position=projectionMatrix*vec4(p,1.);
+      }`,
+    fragmentShader: `varying vec2 flow; uniform float t,direction;uniform vec3 ink;
+      void main(){
+        float phase=fract(flow.x*direction*2.4-t*1.25);
+        float pulse=smoothstep(.42,.95,phase)*(1.-smoothstep(.95,1.,phase));
+        float d=abs(flow.y*2.-1.);
+        float core=1.-smoothstep(.1,.44,d);
+        float alpha=(.17+.54*core+.4*pulse)*(1.-smoothstep(.5,1.,d));
+        gl_FragColor=vec4(ink*(1.1+2.3*pulse)+core*pulse*.6,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   })
-  const obj = new T.Mesh(new T.BufferGeometry(), material)
+  const obj = new T.Mesh(new T.PlaneGeometry(1, 1, 48, 1), material)
   obj.name = 'Interaction path'
+  obj.userData = { source: a.name, target: b.name, relationship }
   obj.raycast = () => {}
+  obj.frustumCulled = false
+  obj.renderOrder = 10
   scene.add(obj)
+  const bounds = new T.Box3()
+  const start = attachment(a, b),
+    end = attachment(b, a)
+  function anchor(object, local, out) {
+    if (local) object.localToWorld(out.copy(local))
+    else {
+      object.updateWorldMatrix(true, false)
+      bounds.setFromObject(object).getCenter(out)
+    }
+  }
   return {
     update(t) {
-      material.uniforms.t.value = t
-      const p = center(a),
-        q = center(b)
-      if (p.distanceToSquared(spline.v0) + q.distanceToSquared(spline.v2) < 1e-9) return
-      spline.v0.copy(p)
-      spline.v2.copy(q)
-      spline.v1.lerpVectors(p, q, 0.5).y += 0.075
-      spline.updateArcLengths()
-      obj.geometry.dispose()
-      obj.geometry = new T.TubeGeometry(spline, 40, 0.00135, 6, false)
+      uniforms.t.value = t
+      anchor(a, start, uniforms.source.value)
+      anchor(b, end, uniforms.dest.value)
     },
     dispose() {
-      scene.remove(obj)
+      obj.removeFromParent()
       obj.geometry.dispose()
       material.dispose()
     },
@@ -242,10 +348,13 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
       selected = parts.get(id)
       isolate = solo
       started = time
-      const neighbors = new Set((records.get(id)?.interacts_with ?? []).map((x) => x.target_id))
+      const neighbors = new Map(
+        (records.get(id)?.interacts_with ?? []).map((x) => [x.target_id, x.relationship]),
+      )
       for (const [key, p] of parts) {
         p.u.nearby.value = +(!!selected && neighbors.has(key))
-        if (p.u.nearby.value && selected !== p) links.push(ribbon(scene, selected.mesh, p.mesh))
+        if (p.u.nearby.value && selected !== p)
+          links.push(ribbon(scene, selected.mesh, p.mesh, neighbors.get(key)))
       }
     },
     explode(on) {
@@ -278,12 +387,13 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
         const { mesh, u } = p
         const active = p === selected
         u.rim.value = T.MathUtils.damp(u.rim.value, +active, 18, dt)
-        u.ghost.value = T.MathUtils.damp(u.ghost.value, +(!!selected && isolate && !active), 10, dt)
+        setGhost(p, T.MathUtils.damp(u.ghost.value, +(!!selected && isolate && !active), 10, dt), active)
         u.sweep.value = active ? Math.min(1, (time - started) / 0.7) : 1
         u.clock.value = time
-        u.lift.value = 0.029 * ease(x, 0, 0.44)
+        u.lift.value = fastenerLift(x)
         for (const child of p.attached) {
-          for (const k of ['nearby', 'rim', 'ghost', 'sweep', 'clock', 'lift']) child.u[k].value = u[k].value
+          setGhost(child, u.ghost.value, active)
+          for (const k of ['nearby', 'rim', 'sweep', 'clock', 'lift']) child.u[k].value = u[k].value
         }
         mesh.position.copy(p.home).addScaledVector(p.vector, p.lead ? ease(x, 0.04, 0.77) : ease(x, 0.19, 1))
         if (mesh.name === 'PART_CHASSIS_SWINGARM_ALU')
