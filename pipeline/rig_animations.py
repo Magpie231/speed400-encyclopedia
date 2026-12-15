@@ -2,14 +2,15 @@
 from pathlib import Path
 import json
 import os
+from placement import world_location
 import struct
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 D = root/'pipeline/dist'
 module = os.getenv('ACTIVE_MODULE','01_chassis_frame')
-assert module in ('01_chassis_frame','02_powertrain_tr400')
-if module == '02_powertrain_tr400':
+assert module in ('01_chassis_frame','02_powertrain_tr400','03_front_end_steering')
+if module != '01_chassis_frame':
     D /= module
 file = root/'public/assets/models'/(module+'.glb')
 data = file.read_bytes()
@@ -17,7 +18,7 @@ doc = json.loads(data[20:20+struct.unpack_from('<I',data,12)[0]])
 rig = {}
 for node in doc['nodes']:
     name = node['name']
-    pos = np.fromfile(D/(name+'.POSITION'),'<f4').reshape(-1,3)+node['translation']
+    pos = np.fromfile(D/(name+'.POSITION'),'<f4').reshape(-1,3)+world_location(doc,node)
     triangles = np.fromfile(D/(name+'.indices'),'<u4').reshape(-1,3)
     # Reconnect UV and normal splits for component detection only.
     _,labels = np.unique(pos,axis=0,return_inverse=True)
@@ -42,7 +43,7 @@ for node in doc['nodes']:
             abs(size[1]-size[2])<.001 and size[0]<.012 and len(p)>95):
             for run in np.split(indices,np.where(np.diff(indices)>1)[0]+1):
                 releases.append([int(run[0]),int(run[-1]+1),int(np.sign(center[0]))])
-    assert releases
+    assert releases or module=='03_front_end_steering'
     print(name,len(releases),'release ranges')
     rig[name] = dict(vertices=len(pos),release=releases)
 file.with_suffix('.rig.json').write_text(json.dumps(rig,separators=(',',':'))+'\n')

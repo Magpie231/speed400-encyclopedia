@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { showroom } from '../src/shaders/showroom.mjs'
 import { createViewerDriver } from '../src/shaders/fx/viewerDriver.mjs'
+import { viewerFront } from '../src/shaders/fx/frontEnd.mjs'
 import { inspection } from '../src/shaders/fx/inspection.mjs'
 // Node adapter for the unmodified Three.js decoder workers and local library assets.
 global.self = global
@@ -57,7 +58,8 @@ global.Worker = class {
     this.pending.then((w) => w.terminate())
   }
 }
-const powertrain = process.env.ACTIVE_MODULE === '02_powertrain_tr400'
+const front = process.env.ACTIVE_MODULE === '03_front_end_steering'
+const powertrain = front || process.env.ACTIVE_MODULE === '02_powertrain_tr400'
 const draco = new DRACOLoader().setDecoderPath('https://local.invalid/draco/gltf/')
 const ktx = new KTX2Loader()
   .setTranscoderPath('https://local.invalid/basis/')
@@ -72,7 +74,10 @@ try {
   assert.equal(scene.children.length, 3)
   if (powertrain) {
     const data = fs.readFileSync('public/assets/models/02_powertrain_tr400.glb')
-    const engine = await loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '')
+    const engine = await loader.parseAsync(
+      data.buffer.slice(data.byteOffset, data.byteOffset + data.length),
+      '',
+    )
     assert.equal(engine.scene.children.length, 7)
     for (const mesh of [...engine.scene.children]) {
       assert(mesh.material.isMeshPhysicalMaterial)
@@ -81,6 +86,16 @@ try {
       assert(mesh.geometry.getAttribute('tangent'))
       scene.add(mesh)
     }
+  }
+  if (front) {
+    const b = fs.readFileSync('public/assets/models/03_front_end_steering.glb')
+    const asset = await loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '')
+    assert.equal(asset.scene.children.length, 7)
+    scene.add(...asset.scene.children.slice())
+    const lens = scene.getObjectByName('Lens').material
+    assert.equal(lens.ior, 1.52)
+    assert(lens.transmission > 0.95)
+    assert.equal(scene.getObjectByName('LCD').material.emissiveMap.mipmaps.length, 13)
   }
   for (const m of scene.children) {
     console.log(m.name, m.geometry.attributes.position.count, m.position.toArray(), m.material.type)
@@ -101,16 +116,52 @@ try {
   const rig = JSON.parse(fs.readFileSync('public/assets/models/01_chassis_frame.rig.json'))
   if (powertrain) {
     Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/02_powertrain_tr400.rig.json')))
-    for (const mesh of scene.children) assert(rig[mesh.name].release.length > 0)
+    for (const mesh of scene.children) if (rig[mesh.name]) assert(rig[mesh.name].release.length > 0)
+    if (front)
+      Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/03_front_end_steering.rig.json')))
   }
   const path = process.env.PARTS_CATALOG ?? 'data/parts_catalog.json'
-  const catalog =
-    process.env.PARTS_CATALOG || fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : null
-  const parts = catalog?.parts.filter((p) =>
-    p.subsystem === '01_chassis_frame' || (powertrain && p.subsystem === '02_powertrain_tr400'))
-  if (powertrain) assert.equal(parts.length, 10)
+  const catalog = process.env.PARTS_CATALOG || fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : null
+  const parts = catalog?.parts.filter(
+    (p) =>
+      (front && p.subsystem === '03_front_end_steering') ||
+      p.subsystem === '01_chassis_frame' ||
+      (powertrain && p.subsystem === '02_powertrain_tr400'),
+  )
+  if (powertrain) assert.equal(parts.length, front ? 17 : 10)
   const home = new Map(scene.children.map((m) => [m.name, m.position.clone()]))
   const fx = inspection(scene, scene, catalog, rig)
+  if (front) {
+    const needle = scene.getObjectByName('Needle')
+    const led = scene.getObjectByName('DRL').material
+    const lcd = scene.getObjectByName('LCD').material
+    const shader = { ...T.ShaderLib.standard, uniforms: {} }
+    led.onBeforeCompile(shader)
+    fx.update(0)
+    assert.equal(led.emissiveIntensity, 0)
+    fx.keyOn()
+    for (let i = 0; i < 8; i++) fx.update(0.1)
+    const peak = new T.Quaternion().setFromAxisAngle(
+      new T.Vector3(...needle.userData.axis),
+      (-214 * Math.PI) / 180,
+    )
+    assert(needle.quaternion.angleTo(peak) < 0.001)
+    assert(led.emissiveIntensity > 1.05 && shader.uniforms.warmup.value === 1)
+    assert(lcd.emissiveIntensity > 0 && lcd.emissiveIntensity < 0.85)
+    fx.suspension(1)
+    for (let i = 0; i < 8; i++) fx.update(0.1)
+    assert(needle.quaternion.angleTo(new T.Quaternion()) < 1e-6)
+    const rake = (24.6 * Math.PI) / 180
+    for (const side of ['L', 'R']) {
+      const leg = scene.getObjectByName('Slider' + side)
+      assert(leg.position.distanceTo(new T.Vector3(0, 0.14 * Math.cos(rake), -0.14 * Math.sin(rake))) < 1e-7)
+    }
+    fx.keyOff()
+    fx.suspension(0)
+    fx.update(0)
+    assert.equal(led.emissiveIntensity + lcd.emissiveIntensity, 0)
+    console.log('Key-on sweep, backlight, DRL and 140 mm compression passed')
+  }
   const arm = scene.getObjectByName('PART_CHASSIS_SWINGARM_ALU')
   const rearAxle = new T.Vector3(0, 0.3059, -0.6885)
   const local = arm.worldToLocal(rearAxle.clone())
@@ -156,6 +207,51 @@ try {
   // Reproduce the viewer's material cloning and PartVisualDriver lifecycle.
   let seconds = 0
   const driver = createViewerDriver(() => seconds)
+  if (front) {
+    const led = scene.getObjectByName('DRL').material
+    const lampRecord = driver.capture(led)
+    const partRegistry = new Map(
+      scene.children.map((object) => [object.name, { object, compiled: true, materials: [lampRecord] }]),
+    )
+    const wheel = new T.Group()
+    const basePosition = new T.Vector3(0, 0.2929, 0.6885)
+    partRegistry.set('PART_WHEEL_FRONT_17_ALLOY', {
+      object: wheel,
+      basePosition,
+      explodeLocal: new T.Vector3(0.1, 0, 0),
+      parentInverse: new T.Quaternion(),
+      parentScale: new T.Vector3(1, 1, 1),
+    })
+    const state = {
+      demos: { ignition: false },
+      setDemoReady(key, value) {
+        assert.equal(key, 'ignition')
+        this.ready = value
+      },
+    }
+    const suspensionState = { travel: 1 }
+    const adapter = viewerFront(
+      { partRegistry, explodeState: { amount: 0.5 } },
+      { useShowroom: { getState: () => state } },
+      { suspensionState },
+    )
+    adapter.update(0)
+    assert(state.ready && led.emissiveIntensity === 0)
+    state.demos.ignition = true
+    for (let i = 0; i < 10; i++) adapter.update(0.1)
+    assert(lampRecord.u.warmup.value === 1 && led.emissiveIntensity > 1.05)
+    const expected = basePosition.clone().add(scene.getObjectByName('SliderL').position)
+    expected.x += 0.05
+    assert(wheel.position.distanceTo(expected) < 1e-7)
+    state.demos.ignition = false
+    suspensionState.travel = 0
+    adapter.update(0.1)
+    assert(led.emissiveIntensity === 0 && wheel.position.z === basePosition.z)
+    adapter.dispose()
+    assert(!state.ready)
+    driver.restore(lampRecord)
+    console.log('Viewer ignition and front wheel offsets passed')
+  }
   const mat = arm.material.clone()
   const saved = [mat.onBeforeCompile, mat.onBeforeRender, mat.customProgramCacheKey, mat.alphaHash]
   const rec = driver.capture(mat)
@@ -178,10 +274,7 @@ try {
   assert.equal(shader.uniforms.sweep.value, 1)
   assert(mat.alphaHash && mat.depthWrite && mat.map === arm.material.map)
   driver.restore(rec)
-  assert.deepEqual(
-    [mat.onBeforeCompile, mat.onBeforeRender, mat.customProgramCacheKey, mat.alphaHash],
-    saved,
-  )
+  assert.deepEqual([mat.onBeforeCompile, mat.onBeforeRender, mat.customProgramCacheKey, mat.alphaHash], saved)
   mat.dispose()
   console.log('GLTFLoader, Draco, KTX2, and rig passed')
 } finally {

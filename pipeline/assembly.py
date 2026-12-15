@@ -11,10 +11,13 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+from placement import world_location
+
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'pipeline/dist'
 CHASSIS = '01_chassis_frame'
 ENGINE = '02_powertrain_tr400'
+FRONT = '03_front_end_steering'
 
 
 def read_glb(module, material=None):
@@ -49,7 +52,7 @@ def read_glb(module, material=None):
         me.uv_layers.new().data.foreach_set('uv', uv[faces.ravel()].ravel())
         ob = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(ob)
-        ob.location = blender(np.array([node['translation']]))[0]
+        ob.location = blender(np.array([world_location(doc, node)]))[0]
         if material:
             me.materials.append(material)
         ob.hide_select = module == CHASSIS
@@ -148,3 +151,70 @@ def exhaust_clearance(arm, engine):
         distance = gaps.max(axis=1).min()
         print(ob.name, 'sweep clearance lower bound mm', distance * 1000, flush=True)
         assert distance > 0, 'Exhaust enters swingarm envelope'
+
+
+def front_fitment(refs, parts):
+    """Exact triangle tests plus a conservative continuous translation test for each lower."""
+    from math import radians, cos, sin, tan
+
+    a = radians(24.6)
+    up = Vector((0, sin(a), cos(a)))
+    stem = Vector((0, -0.7905 + 0.808 * tan(a), 0.808))
+    frame = next(o for o in refs if 'PERIMETER' in o.name)
+    clamp = next(o for o in parts if 'TRIPLE' in o.name)
+    bpy.context.view_layer.update()
+    for s in (-1, 1):
+        point = stem + up * (s * 0.079) + Vector((0.026, 0, 0))
+        for ob in (frame, clamp):
+            ok, p, *_ = ob.closest_point_on_mesh(point - ob.location)
+            d = (p + ob.location - point).length * 1000
+            print('Bearing face offset mm', s, ob.name, d)
+            assert ok and d < 0.15
+
+    def shape(ob):
+        return BVHTree.FromPolygons(
+            [ob.matrix_world @ v.co for v in ob.data.vertices], [p.vertices[:] for p in ob.data.polygons]
+        )
+
+    targets = [(o, shape(o)) for o in refs]
+    for ob in parts:
+        test = shape(ob)
+        for ref, target in targets:
+            hits = target.overlap(test)
+            assert not hits, (ref.name, ob.name, len(hits))
+        if ob.name.startswith('Slider'):
+            # Project onto forward and rake axes. The swept box only grows along rake.
+            axes = np.array([[0, -cos(a), sin(a)], tuple(up), [1, 0, 0]])
+
+            def points(obj):
+                return (np.array([v.co[:] for v in obj.data.vertices]) + np.array(obj.location)) @ axes.T
+
+            q = points(ob)
+            sweep = q[np.array([t.vertices[:] for t in ob.data.loop_triangles])]
+            lo, hi = sweep.min(1), sweep.max(1) + [0, 0.14, 0]
+            for ref in refs:
+                tri = points(ref)[np.array([t.vertices[:] for t in ref.data.loop_triangles])]
+                low, high = tri.min(1), tri.max(1)
+                near = np.maximum(lo.min(0) - high, low - hi.max(0)).max(1) <= 0
+                for a0, b0 in zip(low[near], high[near]):
+                    gap = np.maximum(lo - b0, a0 - hi).max(1).min()
+                    assert gap > 0, (ref.name, ob.name, gap)
+            leg = next(o for o in parts if o.name.endswith('FORK_USD_' + ob.name[-1]))
+            fixed = shape(leg)
+            verts = [ob.matrix_world @ v.co for v in ob.data.vertices]
+            faces = [p.vertices[:] for p in ob.data.polygons]
+            for travel in np.linspace(0, 0.14, 15):
+                lower = BVHTree.FromPolygons([v + up * travel for v in verts], faces)
+                hits = lower.overlap(fixed)
+                if hits:
+                    coords = np.array([verts[faces[i][0]] + up * travel - ob.location for i, _ in hits])
+                    print(
+                        'Sleeve contact at stroke',
+                        travel,
+                        'mm bounds',
+                        coords.min(0) * 1000,
+                        coords.max(0) * 1000,
+                    )
+                assert not hits, (ob.name, travel, len(hits))
+            print(ob.name, 'full 140 mm envelope clear')
+    print('Front end vs 01 + 02, 0 triangle intersections', flush=True)

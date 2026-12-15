@@ -176,6 +176,10 @@ function ditherPass() {
 }
 
 export async function showroom(renderer, scene, camera, url = '/assets/hdri/studio_showroom_4k.exr') {
+  const front =
+    typeof window !== 'undefined' && renderer.domElement
+      ? (await import('./fx/viewerFront.mjs')).connectFrontEnd()
+      : null
   const environment = await new EXRLoader().loadAsync(url)
   environment.mapping = T.EquirectangularReflectionMapping
   const prior = [renderer.toneMapping, scene.environment, scene.background]
@@ -212,15 +216,13 @@ export async function showroom(renderer, scene, camera, url = '/assets/hdri/stud
       composer.setSize(w, h)
     },
     render(dt) {
+      front?.update(dt)
       if (target) {
         new T.Box3().setFromObject(target).getBoundingSphere(sphere)
         const f = dof.uniforms.focus
         f.value = T.MathUtils.damp(
           f.value,
-          Math.max(
-            camera.near,
-            camera.getWorldPosition(eye).distanceTo(sphere.center) - sphere.radius * 0.3,
-          ),
+          Math.max(camera.near, camera.getWorldPosition(eye).distanceTo(sphere.center) - sphere.radius * 0.3),
           9,
           dt,
         )
@@ -228,6 +230,7 @@ export async function showroom(renderer, scene, camera, url = '/assets/hdri/stud
       composer.render(dt)
     },
     dispose() {
+      front?.dispose()
       scene.remove(floor)
       floor.geometry.dispose()
       floor.dispose()

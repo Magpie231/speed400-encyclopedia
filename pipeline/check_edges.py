@@ -5,8 +5,8 @@ import os
 import numpy as np
 
 D = Path(__file__).resolve().parent/'dist'
-if os.getenv('ACTIVE_MODULE') == '02_powertrain_tr400':
-    D /= '02_powertrain_tr400'
+if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering'):
+    D /= os.environ['ACTIVE_MODULE']
 
 
 def check(name):
@@ -42,6 +42,6 @@ def check(name):
 
 
 if __name__ == '__main__':
-    assert len(sys.argv) in (4,8)
+    assert len(sys.argv) in (4,8,15)
     for part in sys.argv[1:]:
         check(part)

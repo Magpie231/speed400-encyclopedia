@@ -8,11 +8,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'pipeline'))
-from assembly import CHASSIS, ENGINE, DIST, fitment, read_glb
+from assembly import FRONT,front_fitment,CHASSIS, ENGINE, DIST, fitment, read_glb
 module = os.getenv('ACTIVE_MODULE',CHASSIS)
-assert module in (CHASSIS,ENGINE)
+assert module in (CHASSIS,ENGINE,FRONT)
+front=module==FRONT
 powertrain = module == ENGINE
-D = DIST/module if powertrain else DIST
+D = DIST/module if module!=CHASSIS else DIST
 asset = ROOT/'public/assets'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -90,13 +91,47 @@ def decoded(label,work):
 pbr,textures=decoded(module,D)
 parts=read_glb(module,pbr)
 frame=[]
-if powertrain:
+def reference(label,work):
     for name in ('albedo','normal','orm','finish'):
-        data=Image.frombytes('RGBA',(4096,4096),(DIST/(name+'.rgba')).read_bytes())
-        data.convert('RGB').save(DIST/(name+'-decoded.png'))
-    frame_mat,_=decoded(CHASSIS,DIST)
-    frame=read_glb(CHASSIS,frame_mat)
+        data=Image.frombytes('RGBA',(4096,4096),(work/(name+'.rgba')).read_bytes())
+        data.convert('RGB').save(work/(name+'-decoded.png'))
+    mat,_=decoded(label,work)
+    refs=read_glb(label,mat)
+    for ob in refs: ob.hide_select=True
+    return refs
+
+if front or powertrain:
+    frame=reference(CHASSIS,DIST)
+if powertrain:
     fitment(frame,parts)
+if front:
+    frame+=reference(ENGINE,DIST/ENGINE)
+    front_fitment(frame,parts)
+    scene.cycles.max_bounces=7
+    scene.cycles.transmission_bounces=5
+    for ob in parts:
+        if ob.name not in ('Lens','GaugeGlass','DRL','LCD'): continue
+        m,new,link,bs=material(ob.name)
+        ob.data.materials[0]=m
+        if ob.name in ('Lens','GaugeGlass'):
+            lamp=ob.name=='Lens'
+            bs.inputs['Base Color'].default_value=(1,1,1,1)
+            bs.inputs['Transmission Weight'].default_value=.99
+            bs.inputs['Roughness'].default_value=.045 if lamp else .083
+            bs.inputs['IOR'].default_value=1.52 if lamp else 1.38
+            ob.visible_shadow=False
+        else:
+            tex=new('ShaderNodeTexImage')
+            tex.image=textures['albedo'].image
+            link(tex.outputs[0],bs.inputs['Base Color'])
+            bs.inputs['Roughness'].default_value=.36
+            if ob.name=='DRL':
+                bs.inputs['Emission Color'].default_value=(.76,.91,1,1)
+                bs.inputs['Emission Strength'].default_value=4.8
+            else:
+                link(tex.outputs[0],bs.inputs['Emission Color'])
+                bs.inputs['Emission Strength'].default_value=.85
+beauty={ob:ob.data.materials[0] for ob in frame+parts}
 
 floor,new,link,bs = material('Graphite sweep')
 bs.inputs['Base Color'].default_value=(.036,.042,.052,1)
@@ -134,7 +169,7 @@ ground=bpy.context.object
 ground.name=ground.data.name='Studio cyclorama'
 ground.data.materials.append(floor)
 # Temporary studio plinth beneath the isolated frame.
-ground.location.z = .155 if powertrain else .255
+ground.location.z = .155 if powertrain or front else .255
 clay,new,link,bs = material('Wire on porcelain')
 wire = new('ShaderNodeWireframe')
 wire.use_pixel_size = True
@@ -160,8 +195,20 @@ overlay,new,link,bs=material('Alignment')
 emit=new('ShaderNodeEmission')
 emit.inputs['Color'].default_value=(.01,.59,.94,1)
 link(emit.outputs[0],overlay.node_tree.nodes['Material Output'].inputs[0])
+if front:
+    # A dark photographer's flag opposite the instrument camera controls the
+    # reflected softbox while leaving the key light and lens transmission intact.
+    bpy.ops.mesh.primitive_plane_add(size=.72)
+    flag=bpy.context.object
+    flag.name='Instrument reflection flag'
+    flag.visible_camera=flag.visible_shadow=flag.visible_diffuse=flag.visible_transmission=False
+    card,new,link,bs=material('Black velvet')
+    bs.inputs['Base Color'].default_value=(.006,.007,.009,1)
+    bs.inputs['Roughness'].default_value=.97
+    flag.data.materials.append(card)
 preview = bool(os.getenv('PREVIEW'))
-W,H=(800,600) if preview else (3840,2880)
+# Supersample each 1248 x 936 tile at twice its linear resolution on module 03.
+W,H=(800,600) if preview else ((2496,1872) if front else (3840,2880))
 names=['front','rear','overlay','macro','wire','channels']
 def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
     scene.render.resolution_x=W
@@ -172,11 +219,25 @@ def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
     scene.view_settings.view_transform='Standard' if i in (2,5) else 'AgX'
     scene.view_settings.look='None' if i in (2,5) else 'AgX - Medium High Contrast'
     scene.view_settings.exposure=0 if i in (2,5) else .42
+    if front:
+        scene.cycles.sample_clamp_direct=0
+        scene.cycles.sample_clamp_indirect=0
+        if not preview and i in (0,1): scene.cycles.samples=32
+        if i==4: wire.inputs[0].default_value=.93
+        flag.hide_render=i!=3
+        if i==3:
+            direction=(Vector(focus)-Vector(eye)).normalized().reflect(Vector((0,.62,(1-.62**2)**.5)))
+            flag.location=Vector(focus)+direction*.42
+            flag.rotation_euler=direction.to_track_quat('Z','Y').to_euler()
+            scene.view_settings.exposure=-.38
+            scene.cycles.sample_clamp_direct=3
+            scene.cycles.sample_clamp_indirect=2
+            if not preview: scene.cycles.samples=48
     for o in parts:
-        o.data.materials[0]=mat
+        o.data.materials[0]=beauty[o] if mat==pbr else mat
     for o in frame:
         o.hide_render=i in (4,5)
-        o.data.materials[0]=overlay if i==2 else frame_mat
+        o.data.materials[0]=overlay if i==2 else beauty[o]
     ground.hide_render=i in (2,5)
     if i==5: scene.render.film_transparent=True
     camera.location=eye
@@ -191,7 +252,14 @@ def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
 
 # Blender -Y is the motorcycle's forward direction.
 ppm=663/1.377
-if powertrain:
+if front:
+    render(0,(-1.99,-2.48,1.44),(0,.025,.675))
+    render(1,(1.67,2.75,1.63),(0,.028,.655))
+    render(2,(-3,.035,.684),(0,.035,.684),overlay,ortho=780/ppm)
+    render(3,(-.008,-.195,1.238),(-.018,-.482,.994),lens=70)
+    render(4,(1.46,-2.68,1.39),(0,-.413,.728),clay)
+    render(5,(-2.03,-1.96,1.24),(0,-.438,.722),diagnostic)
+elif powertrain:
     render(0,(-1.94,-1.32,1.28),(-.024,.174,.518))
     render(1,(1.80,1.86,1.20),(0,.171,.51))
     render(2,(-3,.085,.54),(0,.085,.54),overlay,ortho=720/ppm)
@@ -212,11 +280,11 @@ draw=ImageDraw.Draw(sheet)
 def font(size,bold=False):
     return ImageFont.truetype('DejaVuSans'+('-Bold' if bold else '')+'.ttf',size)
 draw.text((48,30),'SPEED 400',font=font(50,True),fill='#f0f4f8')
-draw.text((423,41),'02    /    TR400  +  EXHAUST' if powertrain else '01    /    CHASSIS  +  FRAME',font=font(33),fill='#aec0cc')
-draw.text((3790,46),'398.15 cc     /     DOHC SINGLE     /     7   ASSEMBLIES' if powertrain else '1 377 mm   WHEELBASE      /      24.6°   RAKE      /      3   ASSEMBLIES',
+draw.text((423,41),'03    /    FRONT END  +  STEERING' if front else '02    /    TR400  +  EXHAUST' if powertrain else '01    /    CHASSIS  +  FRAME',font=font(33),fill='#aec0cc')
+draw.text((3790,46),'43 mm   USD     /     140 mm   STROKE     /     24.6°   RAKE' if front else '398.15 cc     /     DOHC SINGLE     /     7   ASSEMBLIES' if powertrain else '1 377 mm   WHEELBASE      /      24.6°   RAKE      /      3   ASSEMBLIES',
           fill='#9cc2d0',font=font(23,True),anchor='ra')
 titles=['Front three-quarter','Rear three-quarter','Orthographic registration',
-        'TR Series badge and machined fins' if powertrain else 'Pivot and mounting hardware','Clay and wireframe','Roughness and metallic']
+        'Key-on instrument cluster' if front else 'TR Series badge and machined fins' if powertrain else 'Pivot and mounting hardware','Clay and wireframe','Roughness and metallic']
 for i,n in enumerate(names):
     x=32+(i%3)*1264
     y=120+(i//3)*1012
@@ -225,9 +293,11 @@ for i,n in enumerate(names):
         im=Image.alpha_composite(Image.new('RGBA',im.size,'#232b34'),im)
     if i==2:
         # Right profile, wheel centres 425/1088 and ground line y=765.
-        cy=765-.54*ppm
+        cy=765-(.684 if front else .54)*ppm
+        cx=756.5-(.035 if front else .085)*ppm
+        r=390 if front else 360
         bg=Image.open(ROOT/'refs/speed400_ortho_4view.png').convert('RGBA')
-        bg=bg.transform(im.size,Image.Transform.EXTENT,(396.5-.085*ppm,cy-270,1116.5-.085*ppm,cy+270),Image.Resampling.BICUBIC)
+        bg=bg.transform(im.size,Image.Transform.EXTENT,(cx-r,cy-r*.75,cx+r,cy+r*.75),Image.Resampling.BICUBIC)
         im.putalpha(im.getchannel('A').point(lambda a:round(.35*a)))
         im=Image.alpha_composite(bg,im)
     sheet.paste(im.convert('RGB').resize((1248,936),Image.Resampling.LANCZOS),(x,y))

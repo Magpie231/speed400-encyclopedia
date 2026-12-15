@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const { createHash } = require('node:crypto')
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
-const { id, model: path, textures, work, powertrain } = require('./asset.cjs')
+const { id, model: path, textures, work, powertrain, front } = require('./asset.cjs')
 fs.mkdirSync(work, { recursive: true })
 const src = fs.readFileSync(path)
 const end = 20 + src.readUInt32LE(12)
@@ -17,10 +17,31 @@ const expected = [
 ]
   .map((m) => m[1])
   .sort()
-assert.equal(expected.length, powertrain ? 7 : 3)
-assert.deepEqual(g.nodes.map((x) => x.name).sort(), expected)
-assert.deepEqual(g.meshes.map((x) => x.name).sort(), expected)
-assert.deepEqual(g.scenes[g.scene].nodes.slice().sort(), expected.map((_, i) => i))
+assert.equal(expected.length, powertrain || front ? 7 : 3)
+const children = front
+  ? {
+      SliderL: 'PART_SUSP_FRONT_FORK_USD_L',
+      SliderR: 'PART_SUSP_FRONT_FORK_USD_R',
+      DRL: 'PART_LIGHTING_HEADLIGHT_LED',
+      Lens: 'PART_LIGHTING_HEADLIGHT_LED',
+      Needle: 'PART_INSTRUMENTS_SPEEDO_LCD',
+      GaugeGlass: 'PART_INSTRUMENTS_SPEEDO_LCD',
+      LCD: 'PART_INSTRUMENTS_SPEEDO_LCD',
+    }
+  : {}
+const names = [...expected, ...Object.keys(children)].sort()
+assert.deepEqual(g.nodes.map((x) => x.name).sort(), names)
+assert.deepEqual(g.meshes.map((x) => x.name).sort(), names)
+assert.deepEqual(g.scenes[g.scene].nodes.map((i) => g.nodes[i].name).sort(), expected)
+for (const n of g.nodes) {
+  assert.deepEqual(
+    (n.children || []).map((i) => g.nodes[i].name).sort(),
+    Object.keys(children)
+      .filter((k) => children[k] === n.name)
+      .sort(),
+  )
+  assert.equal(n.extras.parentPart, children[n.name])
+}
 function bytes(id) {
   const v = g.bufferViews[id],
     start = end + 8 + (v.byteOffset || 0)
@@ -39,11 +60,29 @@ async function audit() {
   for (const node of g.nodes) {
     const mesh = g.meshes[node.mesh]
     assert.equal(mesh.name, node.name)
-    assert(!node.matrix && !node.children)
+    assert(!node.matrix)
     near(node.scale || [1, 1, 1], [1, 1, 1])
     near(node.rotation || [0, 0, 0, 1], [0, 0, 0, 1])
     const arm = node.name === 'PART_CHASSIS_SWINGARM_ALU'
-    near(node.translation, arm ? [0, 0.387, -0.202] : node.extras.massCenter)
+    const parent = g.nodes.find((n) => n.name === children[node.name])
+    const world = node.translation.map((v, i) => v + (parent?.translation[i] ?? 0))
+    const angle = (24.6 * Math.PI) / 180
+    const axis = [0, Math.cos(angle), -Math.sin(angle)]
+    if (node.name.startsWith('Slider') || node.name.includes('FORK_USD')) {
+      near(world, [node.name.endsWith('L') ? 0.112 : -0.112, 0.2929, 0.6885])
+      if (parent) {
+        near(node.extras.axis, axis)
+        near([node.extras.stroke], [0.14])
+      }
+    } else if (node.name === 'PART_STEERING_TRIPLE_CLAMP') {
+      near(world, [0, 0.808, 0.7905 - 0.808 * Math.tan(angle)])
+      near(node.extras.axis, axis)
+    } else if (node.name === 'Needle') {
+      const h = Math.sqrt(1 - 0.62 ** 2)
+      near(world, [0, 0.989 + 0.0095 * h, 0.49 - 0.0095 * 0.62])
+      near(node.extras.axis, [0, h, -0.62])
+      near([node.extras.sweep], [(214 * Math.PI) / 180])
+    } else near(world, arm ? [0, 0.387, -0.202] : node.extras.massCenter)
     assert.equal(mesh.primitives.length, 1)
     const p = mesh.primitives[0],
       ext = p.extensions.KHR_draco_mesh_compression
@@ -90,10 +129,33 @@ async function audit() {
     }
     assert(volume > 0)
     near(
-      sum.map((v, i) => v / (4 * volume) + node.translation[i]),
+      sum.map((v, i) => v / (4 * volume) + world[i]),
       node.extras.massCenter,
       0.001,
     )
+    if (
+      front &&
+      (node.name.startsWith('Slider') || node.name.includes('FORK_USD') || node.name.includes('TRIPLE_CLAMP'))
+    ) {
+      // Measure the decoded surfaces around the audited origins, including
+      // the transverse axle bore and the cylindrical lands along the rake.
+      let bore = 0,
+        land = 0
+      const radius = node.name.startsWith('Slider')
+        ? 0.0215
+        : node.name.includes('TRIPLE_CLAMP')
+          ? 0.0208
+          : 0.026
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i],
+          y = pos[i + 1],
+          z = pos[i + 2]
+        if (Math.abs(Math.hypot(y, z) - 0.01) < 0.000012) bore++
+        if (Math.abs(Math.hypot(x, y * Math.sin(angle) + z * Math.cos(angle)) - radius) < 0.000012) land++
+      }
+      assert(land >= 150, 'Missing coaxial land on ' + node.name)
+      if (node.name.startsWith('Slider')) assert(bore >= 128, 'Missing transverse axle bore')
+    }
     if (arm) {
       let count = 0
       for (let i = 0; i < pos.length; i += 3)
@@ -103,11 +165,11 @@ async function audit() {
     // Feed the actual decoded geometry to the Cycles QA renderer.
     for (const [name, arr] of Object.entries({ ...arrays, indices }))
       fs.writeFileSync(work + node.name + '.' + name, Buffer.from(arr.buffer))
-    console.log(node.name, geo.num_faces(), node.translation)
+    console.log(node.name, geo.num_faces(), world)
     for (const obj of [face, geo, buf, dec]) m.destroy(obj)
   }
   console.log('triangles', triangles, 'bytes', src.length)
-  execFileSync('python3', ['pipeline/check_edges.py', ...expected], { stdio: 'inherit' })
+  execFileSync('python3', ['pipeline/check_edges.py', ...names], { stdio: 'inherit' })
   execFileSync(process.execPath, ['pipeline/validate.cjs', path], { stdio: 'inherit' })
   fs.writeFileSync(work + 'audited.sha256', createHash('sha256').update(src).digest('hex'))
 }
