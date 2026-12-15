@@ -90,6 +90,7 @@ export function InspectionDrawer() {
 
   if (!part) return null;
   const specs = Object.entries(part.specs);
+  const service = part.service_notes;
 
   return (
     <aside className="drawer glass" aria-label={`${part.display_name} details`} key={part.id}>
@@ -124,6 +125,43 @@ export function InspectionDrawer() {
                 </div>
               ))}
             </dl>
+          </section>
+        )}
+
+        {service && (
+          <section className="field">
+            <h3 className="eyebrow">
+              Service &amp; wear
+              {service.wear_item && <span className="wear">Wear item</span>}
+            </h3>
+            <dl className="service">
+              {service.interval && (
+                <>
+                  <dt>Interval</dt>
+                  <dd>{service.interval}</dd>
+                </>
+              )}
+              {service.spec && (
+                <>
+                  <dt>Spec</dt>
+                  <dd>{service.spec}</dd>
+                </>
+              )}
+              {service.notes && (
+                <>
+                  <dt>Notes</dt>
+                  <dd>{service.notes}</dd>
+                </>
+              )}
+            </dl>
+            {service.source_url && (
+              <p className="fine">
+                <a href={service.source_url} target="_blank" rel="noreferrer noopener">
+                  {service.source ?? hostOf(service.source_url)}
+                </a>
+                {service.checked_date && ` · read ${service.checked_date}`}. Check your own handbook before working on the bike.
+              </p>
+            )}
           </section>
         )}
 

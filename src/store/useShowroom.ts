@@ -32,6 +32,10 @@ interface ShowroomState {
   demos: DemoFlags;
   /** Which demos have an animation driver registered. */
   demoReady: DemoFlags;
+  /** The mechanical systems map panel. */
+  mapOpen: boolean;
+  /** Photo mode: every HUD panel hidden, no selection accents. */
+  photoMode: boolean;
 
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
@@ -44,6 +48,8 @@ interface ShowroomState {
   stepTour: (delta: number) => void;
   endTour: () => void;
   toggleDemo: (key: DemoKey) => void;
+  toggleMap: () => void;
+  setPhotoMode: (on: boolean) => void;
   setDemoReady: (key: DemoKey, ready: boolean) => void;
   toggleSubsystem: (subsystem: Subsystem) => void;
   setTurntable: (on: boolean) => void;
@@ -77,6 +83,8 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   tourRestore: null,
   demos: NO_DEMOS,
   demoReady: NO_DEMOS,
+  mapOpen: false,
+  photoMode: false,
 
   select: (id) => {
     const part = getPart(id);
@@ -134,6 +142,8 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
     set({ tour: null, tourRestore: null, ...(tourRestore ?? {}), focusNonce: focusNonce + 1 });
   },
 
+  toggleMap: () => set({ mapOpen: !get().mapOpen, focusNonce: get().focusNonce + 1 }),
+  setPhotoMode: (photoMode) => set({ photoMode, focusNonce: get().focusNonce + 1 }),
   toggleDemo: (key) => set({ demos: { ...get().demos, [key]: !get().demos[key] } }),
   setDemoReady: (key, ready) => {
     if (get().demoReady[key] !== ready) set({ demoReady: { ...get().demoReady, [key]: ready } });

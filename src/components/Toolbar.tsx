@@ -1,4 +1,5 @@
 import { SUBSYSTEMS, SUBSYSTEM_LABEL } from '../store/catalog';
+import { downloadSnapshot } from '../app/snapshot';
 import { DEMOS } from '../store/demos';
 import { useShowroom, type ViewMode } from '../store/useShowroom';
 import { SearchBox } from './SearchBox';
@@ -23,11 +24,15 @@ export function Toolbar() {
   const toggleDemo = useShowroom((state) => state.toggleDemo);
   const setTurntable = useShowroom((state) => state.setTurntable);
   const resetView = useShowroom((state) => state.resetView);
+  const toggleMap = useShowroom((state) => state.toggleMap);
+  const setPhotoMode = useShowroom((state) => state.setPhotoMode);
 
   return (
     <nav className="toolbar glass" aria-label="Showroom controls">
       <SearchBox />
 
+      {/* Everything below scrolls when the viewport is too short for the whole panel. */}
+      <div className="toolbar__scroll">
       <div className="toolbar__row" role="group" aria-label="Show sub-assemblies">
         {SUBSYSTEMS.map((subsystem, index) => (
           <button
@@ -94,8 +99,21 @@ export function Toolbar() {
       </div>
 
       <p className="keys" aria-label="Keyboard shortcuts">
-        <kbd>1</kbd>–<kbd>5</kbd> sub-assemblies <kbd>E</kbd> explode <kbd>X</kbd> x-ray <kbd>R</kbd> reset <kbd>/</kbd> search
+        <kbd>1</kbd>–<kbd>5</kbd> sub-assemblies <kbd>E</kbd> explode <kbd>X</kbd> x-ray <kbd>M</kbd> map <kbd>P</kbd> photo{' '}
+        <kbd>R</kbd> reset <kbd>/</kbd> search
       </p>
+
+      <div className="toolbar__row">
+        <button type="button" className="pill" title="Parts and their links as a schematic (M)" onClick={toggleMap}>
+          Systems map
+        </button>
+        <button type="button" className="pill" title="Hide every panel for a clear view (P)" onClick={() => setPhotoMode(true)}>
+          Photo mode
+        </button>
+        <button type="button" className="pill" title="Save the 3D view as a PNG, without the panels" onClick={() => void downloadSnapshot()}>
+          Capture PNG
+        </button>
+      </div>
 
       <div className="toolbar__foot">
         <button type="button" className="link-btn" aria-pressed={turntable} onClick={() => setTurntable(!turntable)}>
@@ -104,6 +122,7 @@ export function Toolbar() {
         <button type="button" className="link-btn" title="Clear the selection and return the camera home (R)" onClick={resetView}>
           Reset view
         </button>
+      </div>
       </div>
     </nav>
   );

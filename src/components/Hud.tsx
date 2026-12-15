@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { downloadSnapshot } from '../app/snapshot';
 import { SUBSYSTEMS, SUBSYSTEM_LABEL, getPart } from '../store/catalog';
 import { useShowroom, type AssetSource } from '../store/useShowroom';
 import { InspectionDrawer } from './InspectionDrawer';
+import { SystemsMap } from './SystemsMap';
 import { Toolbar } from './Toolbar';
 
 const SOURCE_BADGE: Record<AssetSource, { label: string; title: string; glb: boolean } | null> = {
@@ -62,16 +64,63 @@ function HoverTag() {
   );
 }
 
+const PILL_LINGER_MS = 1800;
+
+/** Photo mode's only control: a small pill that appears while the pointer moves, then fades again. */
+function PhotoPill() {
+  const setPhotoMode = useShowroom((state) => state.setPhotoMode);
+  const [awake, setAwake] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => {
+      setAwake(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAwake(false), PILL_LINGER_MS);
+    };
+    window.addEventListener('pointermove', wake);
+    return () => {
+      window.removeEventListener('pointermove', wake);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const capture = async () => {
+    if (!(await downloadSnapshot())) return;
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 1600);
+  };
+
+  return (
+    <div className="photo-pill" data-awake={awake || undefined} role="toolbar" aria-label="Photo mode">
+      <button type="button" onClick={() => void capture()}>
+        {saved ? 'Saved' : 'Capture PNG'}
+      </button>
+      <button type="button" onClick={() => setPhotoMode(false)}>
+        <kbd>Esc</kbd> / <kbd>P</kbd> exit
+      </button>
+    </div>
+  );
+}
+
 export function Hud() {
   const hasSelection = useShowroom((state) => state.selectedId !== null);
   const inTour = useShowroom((state) => state.tour !== null);
+  const mapOpen = useShowroom((state) => state.mapOpen);
+  const photoMode = useShowroom((state) => state.photoMode);
   const assetSource = useShowroom((state) => state.assetSource);
   const badge = SOURCE_BADGE[assetSource];
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const store = useShowroom.getState();
-      if (event.key === 'Escape') return store.select(null);
+      // Escape backs out one layer at a time: photo mode, then the map, then the selection.
+      if (event.key === 'Escape') {
+        if (store.photoMode) return store.setPhotoMode(false);
+        if (store.mapOpen && !store.selectedId) return store.toggleMap();
+        return store.select(null);
+      }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
 
       // Typing in the search box is never a shortcut; a focused slider keeps its arrow keys.
@@ -85,6 +134,10 @@ export function Hud() {
       else if (key === 'e') store.toggleExplode();
       else if (key === 'x') store.toggleIsolate();
       else if (key === 'r') store.resetView();
+      else if (key === 'm') {
+        if (store.photoMode) store.setPhotoMode(false);
+        store.toggleMap();
+      } else if (key === 'p') store.setPhotoMode(!store.photoMode);
       else if (store.tour && !field && key === 'arrowright') store.stepTour(1);
       else if (store.tour && !field && key === 'arrowleft') store.stepTour(-1);
       else return;
@@ -95,7 +148,13 @@ export function Hud() {
   }, []);
 
   return (
-    <div className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}`}>
+    <div
+      className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}${mapOpen ? ' map-open' : ''}${
+        photoMode ? ' hud--photo' : ''
+      }`}
+    >
+      {/* All panels fade out together in photo mode; `inert` also takes them out of the tab order. */}
+      <div className="hud__chrome" inert={photoMode}>
       <header className="brand">
         <p className="eyebrow">3D Interactive Encyclopedia</p>
         <h1 className="brand__title">Triumph Speed 400</h1>
@@ -107,8 +166,11 @@ export function Hud() {
       </header>
 
       <Toolbar />
+      <SystemsMap />
       <InspectionDrawer />
       <HoverTag />
+      </div>
+      {photoMode && <PhotoPill />}
     </div>
   );
 }

@@ -38,10 +38,29 @@ interface Focus {
 const offset = new Vector3();
 const center = new Vector3();
 
-/** CSS px of the viewport covered by the open inspection panel: a right drawer, or a bottom sheet when narrow. */
-function panelInset(open: boolean, width: number, height: number): { x: number; y: number } {
-  if (!open) return { x: 0, y: 0 };
-  return width >= DRAWER_MIN_VIEWPORT ? { x: drawerWidth(width), y: 0 } : { x: 0, y: height * SHEET_HEIGHT };
+/** Systems map width in CSS px. Mirrors `--map-w` in hud.css: clamp(360px, 24vw, 620px), plus its margin. */
+export function mapWidth(viewportWidth: number): number {
+  return MathUtils.clamp(viewportWidth * 0.24, 360, 620) + 16;
+}
+
+interface Inset {
+  /** Right edge: the inspection drawer. */
+  x: number;
+  /** Bottom edge: the narrow-screen sheet. */
+  y: number;
+  /** Left edge: the systems map. */
+  left: number;
+}
+
+/** CSS px of the viewport covered by open panels. Photo mode hides them all. */
+function panelInset(drawer: boolean, map: boolean, photo: boolean, width: number, height: number): Inset {
+  if (photo) return { x: 0, y: 0, left: 0 };
+  const wide = width >= DRAWER_MIN_VIEWPORT;
+  return {
+    x: drawer && wide ? drawerWidth(width) : 0,
+    y: drawer && !wide ? height * SHEET_HEIGHT : 0,
+    left: map && wide ? mapWidth(width) : 0,
+  };
 }
 
 /** Distance at which a sphere of `radius` fits the part of the viewport the panel leaves free. */
@@ -86,10 +105,12 @@ export function CameraRig() {
   const focusNonce = useShowroom((state) => state.focusNonce);
   const turntable = useShowroom((state) => state.turntable);
 
-  const inset = panelInset(selectedId !== null, size.width, size.height);
+  const mapOpen = useShowroom((state) => state.mapOpen);
+  const photoMode = useShowroom((state) => state.photoMode);
+  const inset = panelInset(selectedId !== null, mapOpen, photoMode, size.width, size.height);
 
   useEffect(() => {
-    const freeWidth = size.width - inset.x;
+    const freeWidth = size.width - inset.x - inset.left;
     const freeHeight = size.height - inset.y;
     const radius = selectedId ? partFocus(selectedId, explode, center) : null;
 
@@ -129,9 +150,9 @@ export function CameraRig() {
     const delta = Math.min(dt, 0.1);
 
     // Keep the subject clear of the drawer.
-    shift.current.x = MathUtils.damp(shift.current.x, inset.x / 2, 5, delta);
+    shift.current.x = MathUtils.damp(shift.current.x, (inset.x - inset.left) / 2, 5, delta);
     shift.current.y = MathUtils.damp(shift.current.y, inset.y / 2, 5, delta);
-    if (shift.current.x > 0.5 || shift.current.y > 0.5) {
+    if (Math.abs(shift.current.x) > 0.5 || shift.current.y > 0.5) {
       camera.setViewOffset(size.width, size.height, shift.current.x, shift.current.y, size.width, size.height);
     } else if (camera.view?.enabled) {
       camera.clearViewOffset();

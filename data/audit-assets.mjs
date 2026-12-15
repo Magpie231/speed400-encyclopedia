@@ -7,7 +7,8 @@
 // For every .glb it reads the glTF JSON chunk and checks that
 //   - each node named PART_* is an exact catalog ID (catches typos and Blender ".001" suffixes);
 //   - no ID appears twice, in one file or across the sub-assembly files;
-//   - each PART_* node has geometry at or below it;
+//   - each PART_* node has geometry at or below it (only nodes in the default scene count,
+//     because that is all the viewer renders);
 //   - the files the viewer loads hold what it expects: speed400_master.glb every part,
 //     <subsystem>.glb exactly the parts of that sub-assembly.
 // Un-pulled Git LFS pointers are reported and skipped. No .glb at all is not a failure:
@@ -68,10 +69,22 @@ for (const file of files) {
     continue;
   }
   const nodes = gltf.nodes ?? [];
+  // The viewer renders only the default scene, so only nodes reachable from it count.
+  const reachable = new Set();
+  const visit = (index) => {
+    if (reachable.has(index) || !nodes[index]) return;
+    reachable.add(index);
+    (nodes[index].children ?? []).forEach(visit);
+  };
+  (gltf.scenes?.[gltf.scene ?? 0]?.nodes ?? []).forEach(visit);
   const found = new Set();
   nodes.forEach((node, index) => {
     const id = typeof node.name === 'string' ? node.name : '';
     if (!id.startsWith('PART_')) return;
+    if (!reachable.has(index)) {
+      warnings.push(`${name}: ${id} is outside the default scene, so the viewer never loads it`);
+      return;
+    }
     if (!subsystemOf.has(id)) {
       const base = id.replace(/[._-]\d+$/, '');
       errors.push(`${name}: node "${id}" is not a catalog ID${subsystemOf.has(base) ? ` (did you mean ${base}? rename the node, suffixes are not matched)` : ''}`);
