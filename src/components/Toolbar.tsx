@@ -18,6 +18,7 @@ export function Toolbar() {
   const explode = useShowroom((state) => state.explode);
   const demos = useShowroom((state) => state.demos);
   const demoReady = useShowroom((state) => state.demoReady);
+  const ignitionKey = useShowroom((state) => state.ignitionKey);
   const turntable = useShowroom((state) => state.turntable);
   const toggleSubsystem = useShowroom((state) => state.toggleSubsystem);
   const setViewMode = useShowroom((state) => state.setViewMode);
@@ -89,7 +90,7 @@ export function Toolbar() {
               type="button"
               role="switch"
               className={demoReady[key] ? 'pill demo' : 'pill demo demo--pending'}
-              aria-checked={demos[key]}
+              aria-checked={key === 'ignition' ? ignitionKey : demos[key]}
               title={demoReady[key] ? hint : `${hint}. No animation rig is loaded yet, so this only sets the state.`}
               onClick={() => toggleDemo(key)}
             >

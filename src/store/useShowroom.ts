@@ -32,6 +32,11 @@ interface ShowroomState {
   demos: DemoFlags;
   /** Which demos have an animation driver registered. */
   demoReady: DemoFlags;
+  /**
+   * Ignition key position. `demos.ignition` (the electrics, which the lighting and
+   * instrument rig follows) comes on a moment after the key, at the relay click.
+   */
+  ignitionKey: boolean;
   /** The mechanical systems map panel. */
   mapOpen: boolean;
   /** Photo mode: every HUD panel hidden, no selection accents. */
@@ -79,6 +84,15 @@ function initialFromUrl(): Pick<ShowroomState, 'selectedId' | 'viewMode' | 'expl
   };
 }
 
+/**
+ * Time from turning the key to the electrics coming alive. `ignition_key_on` spends this
+ * long on the key barrel before its relay click (0.42 s in scripts/audio/build_sfx.py), so
+ * the DRL sweep, LCD and needle self-test start on that click. A real recording dropped
+ * into src/app/audio/assets/real/ should put its relay click at the same time.
+ */
+export const IGNITION_RELAY_DELAY_MS = 420;
+let relayTimer = 0;
+
 const AUDIO_KEY = 'speed400.audio';
 
 function storedAudio(): Pick<ShowroomState, 'audioMuted' | 'audioVolume'> {
@@ -111,6 +125,7 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   tourRestore: null,
   demos: NO_DEMOS,
   demoReady: NO_DEMOS,
+  ignitionKey: false,
   mapOpen: false,
   photoMode: false,
   ...storedAudio(),
@@ -187,7 +202,17 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   setEngineIdle: (engineIdle) => set({ engineIdle }),
   toggleMap: () => set({ mapOpen: !get().mapOpen, focusNonce: get().focusNonce + 1 }),
   setPhotoMode: (photoMode) => set({ photoMode, focusNonce: get().focusNonce + 1 }),
-  toggleDemo: (key) => set({ demos: { ...get().demos, [key]: !get().demos[key] } }),
+  toggleDemo: (key) => {
+    if (key !== 'ignition') return set({ demos: { ...get().demos, [key]: !get().demos[key] } });
+    // Key first, electrics at the relay click; key off kills both at once.
+    window.clearTimeout(relayTimer);
+    const ignitionKey = !get().ignitionKey;
+    if (!ignitionKey) return set({ ignitionKey, demos: { ...get().demos, ignition: false } });
+    set({ ignitionKey });
+    relayTimer = window.setTimeout(() => {
+      if (get().ignitionKey) set({ demos: { ...get().demos, ignition: true } });
+    }, IGNITION_RELAY_DELAY_MS);
+  },
   setDemoReady: (key, ready) => {
     if (get().demoReady[key] !== ready) set({ demoReady: { ...get().demoReady, [key]: ready } });
   },
