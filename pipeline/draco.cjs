@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const draco = require('draco3d')
-const { model: target, textures, work, powertrain, front, wheels } = require('./asset.cjs')
+const { model: target, textures, work, powertrain, front, wheels, body } = require('./asset.cjs')
 const src = fs.readFileSync(work + 'source.glb')
 const end = 20 + src.readUInt32LE(12)
 const g = JSON.parse(src.subarray(20, end))
@@ -147,7 +147,15 @@ async function compile() {
     )
   }
   if (wheels) g.materials[0].name = 'Cast alloy / molded rubber / ground stainless'
-  if (front || wheels) {
+  if (body) {
+    g.materials[0].name = 'Carnival Red / Phantom Black / stitched vinyl'
+    g.extensionsUsed.push(
+      'KHR_materials_transmission',
+      'KHR_materials_ior',
+      'KHR_materials_emissive_strength',
+    )
+  }
+  if (front || wheels || body) {
     const scene = g.scenes[g.scene]
     for (const [i, node] of g.nodes.entries()) {
       const parent = node.extras.parentPart
@@ -158,7 +166,31 @@ async function compile() {
       scene.nodes = scene.nodes.filter((j) => j !== i)
       const name = node.name
       let mat
-      if (name === 'Lens' || name === 'GaugeGlass') {
+      if (name === 'TailLens') {
+        mat = {
+          name,
+          pbrMetallicRoughness: {
+            baseColorFactor: [0.78, 0.028, 0.041, 1],
+            roughnessFactor: 0.075,
+            metallicFactor: 0,
+          },
+          extensions: {
+            KHR_materials_transmission: { transmissionFactor: 0.96 },
+            KHR_materials_ior: { ior: 1.52 },
+          },
+        }
+      } else if (name === 'TailGuide') {
+        mat = {
+          name,
+          pbrMetallicRoughness: {
+            baseColorFactor: [0.52, 0.019, 0.025, 1],
+            metallicFactor: 0,
+            roughnessFactor: 0.24,
+          },
+          emissiveFactor: [1, 0.016, 0.009],
+          extensions: { KHR_materials_emissive_strength: { emissiveStrength: 6.4 } },
+        }
+      } else if (name === 'Lens' || name === 'GaugeGlass') {
         const lens = name === 'Lens'
         mat = {
           name,

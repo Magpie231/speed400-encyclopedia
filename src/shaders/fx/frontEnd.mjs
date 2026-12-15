@@ -24,12 +24,21 @@ export function frontEnd(find, warmup) {
   const axis = new T.Vector3(...needle.userData.axis)
   const stroke = new T.Vector3(...legs[0].userData.axis).multiplyScalar(legs[0].userData.stroke)
   const brightness = [led.emissiveIntensity, lcd.emissiveIntensity]
+  // Bodywork can arrive after the instrument and headlight modules.
+  let tail, tailIntensity
   const rest = needle.quaternion.clone()
   const q = new T.Quaternion()
   const smooth = T.MathUtils.smoothstep
   return {
     stroke,
     update(time, travel) {
+      const guide = find('PART_BODY_TAIL_TIDY_LED')?.getObjectByName('TailGuide')?.material
+      if (guide !== tail) {
+        if (tail) tail.emissiveIntensity = tailIntensity
+        tail = guide
+        tailIntensity = tail?.emissiveIntensity
+      }
+      if (tail) tail.emissiveIntensity = tailIntensity * smooth(time, 0, 0.22)
       const sweep = smooth(time, 0, 0.75) - smooth(time, 0.82, 1.55)
       needle.quaternion.copy(rest).multiply(q.setFromAxisAngle(axis, -needle.userData.sweep * sweep))
       if (warmup) warmup.value = smooth(time, 0, 0.55)
@@ -39,6 +48,7 @@ export function frontEnd(find, warmup) {
     },
     dispose() {
       this.update(0, 0)
+      if (tail) tail.emissiveIntensity = tailIntensity
       if (warmup) warmup.value = 1
       ;[led.emissiveIntensity, lcd.emissiveIntensity] = brightness
     },

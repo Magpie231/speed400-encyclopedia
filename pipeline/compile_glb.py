@@ -9,7 +9,7 @@ from PIL import Image
 
 D = Path(__file__).resolve().parent / 'dist'
 os.chdir(D.parents[1])
-if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering', '04_wheels_brakes_rear'):
+if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering', '04_wheels_brakes_rear', '05_bodywork_ergonomics'):
     D /= os.environ['ACTIVE_MODULE']
 bpy.ops.wm.open_mainfile(filepath=str(D / 'uv.blend'))
 for ob in bpy.context.scene.objects:

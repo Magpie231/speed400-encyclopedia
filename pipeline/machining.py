@@ -19,7 +19,7 @@ def tools(scene, palette, groups, current):
     cache = {}
 
     def loft(
-        label, rings, mat='Case', bevel=0, loop=False, sub=False, key=None, location=(0, 0, 0), strip=False
+        label, rings, mat='Case', bevel=0, loop=False, sub=False, key=None, location=(0, 0, 0), strip=False, caps=None
     ):
         """Sweep closed sections. Preserve continuous machining UVs on brushed skins."""
         me = cache.get(key) or bpy.data.meshes.new(label)
@@ -36,7 +36,10 @@ def tools(scene, palette, groups, current):
             for j in range(n):
                 t = (j + 1) % n
                 faces.append((a + j, a + t, b + t, b + j))
-        if not loop:
+        if caps is not None:
+            for base in (0, n*(k-1)):
+                faces.extend(tuple(base+j for j in cap) for cap in caps)
+        elif not loop:
             faces += [tuple(reversed(range(n))), tuple(range(n * (k - 1), n * k))]
         me.from_pydata([p for ring in rings for p in ring], [], faces)
         bm = bmesh.new()

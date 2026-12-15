@@ -5,7 +5,7 @@ import os
 import numpy as np
 
 D = Path(__file__).resolve().parent/'dist'
-if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering', '04_wheels_brakes_rear'):
+if os.getenv('ACTIVE_MODULE') in ('02_powertrain_tr400', '03_front_end_steering', '04_wheels_brakes_rear', '05_bodywork_ergonomics'):
     D /= os.environ['ACTIVE_MODULE']
 
 

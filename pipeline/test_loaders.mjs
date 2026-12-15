@@ -58,7 +58,8 @@ global.Worker = class {
     this.pending.then((w) => w.terminate())
   }
 }
-const wheels = process.env.ACTIVE_MODULE === '04_wheels_brakes_rear'
+const body = process.env.ACTIVE_MODULE === '05_bodywork_ergonomics'
+const wheels = body || process.env.ACTIVE_MODULE === '04_wheels_brakes_rear'
 const front = wheels || process.env.ACTIVE_MODULE === '03_front_end_steering'
 const powertrain = front || process.env.ACTIVE_MODULE === '02_powertrain_tr400'
 const draco = new DRACOLoader().setDecoderPath('https://local.invalid/draco/gltf/')
@@ -107,6 +108,20 @@ try {
     assert.equal(asset.scene.children.length, 11)
     scene.add(...asset.scene.children.slice())
   }
+  if (body) {
+    const bytes = fs.readFileSync('public/assets/models/05_bodywork_ergonomics.glb')
+    const asset = await loader.parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+      '',
+    )
+    assert.equal(asset.scene.children.length, 5)
+    scene.add(...asset.scene.children.slice())
+    const lens = scene.getObjectByName('TailLens')
+    assert.equal(lens.material.ior, 1.52)
+    assert.equal(lens.material.transmission, 0.96)
+    assert.equal(scene.getObjectByName('PART_BODY_FUEL_TANK_13L').material.clearcoat, 1)
+    assert.equal(scene.children.length, 33)
+  }
   for (const m of scene.children) {
     console.log(m.name, m.geometry.attributes.position.count, m.position.toArray(), m.material.type)
     for (const k of [
@@ -132,16 +147,19 @@ try {
   }
   if (wheels)
     Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/04_wheels_brakes_rear.rig.json')))
+  if (body)
+    Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/05_bodywork_ergonomics.rig.json')))
   const path = process.env.PARTS_CATALOG ?? 'data/parts_catalog.json'
   const catalog = process.env.PARTS_CATALOG || fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : null
   const parts = catalog?.parts.filter(
     (p) =>
+      (body && p.subsystem === '05_bodywork_ergonomics') ||
       (wheels && p.subsystem === '04_wheels_brakes_rear') ||
       (front && p.subsystem === '03_front_end_steering') ||
       p.subsystem === '01_chassis_frame' ||
       (powertrain && p.subsystem === '02_powertrain_tr400'),
   )
-  if (powertrain) assert.equal(parts.length, wheels ? 28 : front ? 17 : 10)
+  if (powertrain) assert.equal(parts.length, body ? 33 : wheels ? 28 : front ? 17 : 10)
   const home = new Map(scene.children.map((m) => [m.name, m.position.clone()]))
   const fx = inspection(scene, scene, catalog, rig)
   if (front) {
@@ -152,6 +170,12 @@ try {
     led.onBeforeCompile(shader)
     fx.update(0)
     assert.equal(led.emissiveIntensity, 0)
+    if (body) {
+      assert.equal(scene.getObjectByName('TailGuide').material.emissiveIntensity, 0)
+      const paint = { ...T.ShaderLib.physical, uniforms: {} }
+      scene.getObjectByName('PART_BODY_FUEL_TANK_13L').material.onBeforeCompile(paint)
+      assert(paint.fragmentShader.includes('coatMask') && paint.fragmentShader.includes('clearcoatNormal'))
+    }
     fx.keyOn()
     for (let i = 0; i < 8; i++) fx.update(0.1)
     const peak = new T.Quaternion().setFromAxisAngle(
@@ -169,10 +193,19 @@ try {
       const leg = scene.getObjectByName('Slider' + side)
       assert(leg.position.distanceTo(new T.Vector3(0, 0.14 * Math.cos(rake), -0.14 * Math.sin(rake))) < 1e-7)
     }
+    if (body) {
+      const guard = scene.getObjectByName('PART_BODY_FENDER_FRONT')
+      const tire = scene.getObjectByName('PART_TIRE_FRONT_METZELER')
+      const lift = guard.position.clone().sub(home.get(guard.name))
+      assert(lift.distanceTo(tire.position.clone().sub(home.get(tire.name))) < 1e-7)
+      assert(Math.abs(lift.length() - 0.14) < 1e-7)
+      assert.equal(scene.getObjectByName('TailGuide').material.emissiveIntensity, 6.4)
+    }
     fx.keyOff()
     fx.suspension(0)
     fx.update(0)
     assert.equal(led.emissiveIntensity + lcd.emissiveIntensity, 0)
+    if (body) assert.equal(scene.getObjectByName('TailGuide').material.emissiveIntensity, 0)
     console.log('Key-on sweep, backlight, DRL and 140 mm compression passed')
   }
   const arm = scene.getObjectByName('PART_CHASSIS_SWINGARM_ALU')
@@ -319,10 +352,21 @@ try {
     const expected = basePosition.clone().add(scene.getObjectByName('SliderL').position)
     expected.x += 0.05
     assert(wheel.position.distanceTo(expected) < 1e-7)
+    if (body) {
+      assert.equal(scene.getObjectByName('TailGuide').material.emissiveIntensity, 6.4)
+      const guard = scene.getObjectByName('PART_BODY_FENDER_FRONT')
+      assert(
+        guard.position
+          .clone()
+          .sub(home.get(guard.name))
+          .distanceTo(scene.getObjectByName('SliderL').position) < 1e-7,
+      )
+    }
     state.demos.ignition = false
     suspensionState.travel = 0
     adapter.update(0.1)
     assert(led.emissiveIntensity === 0 && wheel.position.z === basePosition.z)
+    if (body) assert.equal(scene.getObjectByName('TailGuide').material.emissiveIntensity, 0)
     adapter.dispose()
     assert(!state.ready)
     driver.restore(lampRecord)

@@ -55,6 +55,7 @@ export function patchSurface(mat, releaseHardware = false) {
     span: uniform(new T.Vector2(0, 1)),
     clock: uniform(0),
   }
+  const lacquer = mat.name.startsWith('Carnival Red /')
   const guide = mat.name === 'DRL'
   const display = mat.name === 'LCD'
   if (guide) u.warmup = { value: 1 }
@@ -62,7 +63,7 @@ export function patchSurface(mat, releaseHardware = false) {
   mat.alphaHash = true
   mat.customProgramCacheKey = () =>
     cacheKey +
-    (guide ? '-guide' : display ? '-lcd' : '') +
+    (lacquer ? '-lacquer' : guide ? '-guide' : display ? '-lcd' : '') +
     (releaseHardware ? '-inspection-rig' : '-inspection')
   mat.onBeforeCompile = (s, r) => {
     previous.call(mat, s, r)
@@ -100,6 +101,30 @@ export function patchSurface(mat, releaseHardware = false) {
         outgoingLight+=vec3(1.,.43,.1)*nearby*edge*.8;
         #include <opaque_fragment>`,
         )
+    if (lacquer) {
+      // Follow the painted surface through explode and inspection. Filter
+      // subpixel flakes but keep the larger clearcoat ripple independent.
+      s.vertexShader =
+        'varying vec3 paintP;\n' +
+        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n paintP=position;')
+      s.fragmentShader =
+        'varying vec3 paintP;\n' +
+        s.fragmentShader.replace(
+          '#include <clearcoat_normal_fragment_maps>',
+          `#include <clearcoat_normal_fragment_maps>
+        #if defined(USE_CLEARCOAT) && defined(USE_CLEARCOATMAP)
+          float coatMask=texture2D(clearcoatMap,vClearcoatMapUv).r;
+          vec3 cellP=paintP*4100.;
+          vec3 seed=fract(floor(cellP)*vec3(.1031,.1030,.0973));
+          seed+=dot(seed,seed.yzx+33.33);
+          vec3 flake=fract((seed.xxy+seed.yxx)*seed.zyx)-.5;
+          float fade=1.-smoothstep(.6,5.,length(fwidth(cellP)));
+          normal=normalize(normal+mat3(viewMatrix)*flake*(.046*coatMask*fade));
+          vec3 peel=sin(paintP.yzx*1640.+sin(paintP.zxy*970.));
+          clearcoatNormal=normalize(clearcoatNormal+mat3(viewMatrix)*peel*(.004*coatMask));
+        #endif`,
+        )
+    }
     if (guide) {
       s.vertexShader =
         'varying float guideX;\n' +
@@ -267,6 +292,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
             .multiply(new T.Quaternion().setFromAxisAngle(unitX, travelAngle(compression)))
       }
       front?.update(ignition < 0 ? -1 : time - ignition, compression)
+      if (front) parts.get('PART_BODY_FENDER_FRONT')?.mesh.position.addScaledVector(front.stroke, compression)
       gear?.update(distance, compression, front?.stroke)
       for (const link of links) link.update(time)
       const rake = (24.6 * Math.PI) / 180
