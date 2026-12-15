@@ -221,6 +221,29 @@
           "relationship": "cooled by",
           "explanation": "Coolant circulates between the engine's water jacket and the radiator."
         }
+      ],
+      "service_notes": [
+        {
+          "topic": "Engine oil",
+          "value": "Fully synthetic 10W/50, API SN (or higher) and JASO MA2; semi-synthetic must not be used",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 179",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=179",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Oil capacity",
+          "value": "2.25 L dry fill; 2.0 L with filter change; 1.8 L without",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 175",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=175",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Service schedule",
+          "value": "First service at 600 miles (1,000 km); then an annual service and mileage-based services at 10,000-mile (16,000 km) steps",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 92",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=92",
+          "checked_date": "2026-12-15"
+        }
       ]
     },
     {
@@ -264,6 +287,22 @@
           "target_id": "PART_COOLING_RADIATOR",
           "relationship": "cooled by",
           "explanation": "Hot coolant leaves through the thermostat housing on the head to the radiator."
+        }
+      ],
+      "service_notes": [
+        {
+          "topic": "Spark plug",
+          "value": "Bosch VR6NEU, gap 0.9 mm +0.00 / −0.1 mm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Rev limiter",
+          "value": "9,500 rpm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
         }
       ]
     },
@@ -344,6 +383,22 @@
           "relationship": "powers",
           "explanation": "The charging system supplies the instrument cluster."
         }
+      ],
+      "service_notes": [
+        {
+          "topic": "Alternator output",
+          "value": "14 V, 18.5 A at 4,000 rpm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 178",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=178",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Battery",
+          "value": "ETZ-9 or YTX9-BS, 12 V, 8 Ah",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 178",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=178",
+          "checked_date": "2026-12-15"
+        }
       ]
     },
     {
@@ -385,6 +440,29 @@
           "target_id": "PART_FRAME_PERIMETER_MAIN",
           "relationship": "mounted on",
           "explanation": "Mounted to the frame ahead of the engine on rubber bushes."
+        }
+      ],
+      "service_notes": [
+        {
+          "topic": "Coolant",
+          "value": "Triumph D2053 OAT (orange, premixed) or HP Thanda Raja B OAT (green); 50/50 mix",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 179",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=179",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Cooling system capacity",
+          "value": "1.2 L",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 175",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=175",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Coolant and hoses renewal",
+          "value": "Every 4 years, regardless of mileage",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 92",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=92",
+          "checked_date": "2026-12-15"
         }
       ]
     },
@@ -871,6 +949,22 @@
           "relationship": "shielded by",
           "explanation": "The mudguard follows the tyre and catches its spray."
         }
+      ],
+      "service_notes": [
+        {
+          "topic": "Tyre size",
+          "value": "110/70 R17 54H, tubeless",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 177",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=177",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Cold pressure",
+          "value": "1.79 bar (179 kPa / 26.0 psi)",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 177",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=177",
+          "checked_date": "2026-12-15"
+        }
       ]
     },
     {
@@ -953,6 +1047,36 @@
           "target_id": "PART_SUSP_FRONT_FORK_USD_L",
           "relationship": "bolts to",
           "explanation": "Radially bolted to lugs on the fork foot, which reacts the braking torque."
+        }
+      ],
+      "service_notes": [
+        {
+          "topic": "Front pad lining, minimum",
+          "value": "1 mm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 114",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=114",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Front pad minimum service thickness",
+          "value": "4.5 mm (lining + 3.5 mm carrier plate)",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 114",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=114",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Brake fluid",
+          "value": "Triumph Performance DOT 4",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 179",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=179",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Brake fluid renewal",
+          "value": "Every 2 years, regardless of mileage",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 93",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=93",
+          "checked_date": "2026-12-15"
         }
       ]
     },
@@ -1075,6 +1199,22 @@
           "relationship": "mounted on",
           "explanation": "Bead-seated on the 17 × 4.0 in rim."
         }
+      ],
+      "service_notes": [
+        {
+          "topic": "Tyre size",
+          "value": "150/60 R17 66H, tubeless",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 177",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=177",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Cold pressure",
+          "value": "2.28 bar (228 kPa / 33.0 psi)",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 177",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=177",
+          "checked_date": "2026-12-15"
+        }
       ]
     },
     {
@@ -1147,6 +1287,36 @@
           "target_id": "PART_CHASSIS_SWINGARM_ALU",
           "relationship": "located by",
           "explanation": "The caliper carrier rides on the axle and is restrained by the swingarm."
+        }
+      ],
+      "service_notes": [
+        {
+          "topic": "Rear pad lining, minimum",
+          "value": "0.8 mm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 116",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=116",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Rear pad minimum service thickness",
+          "value": "3.8 mm (lining + 3.0 mm carrier plate)",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 116",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=116",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Brake fluid",
+          "value": "Triumph Performance DOT 4",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 179",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=179",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Brake fluid renewal",
+          "value": "Every 2 years, regardless of mileage",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 93",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=93",
+          "checked_date": "2026-12-15"
         }
       ]
     },
@@ -1227,6 +1397,43 @@
           "relationship": "runs along",
           "explanation": "The chain passes over the swingarm slider; the adjusters set its slack."
         }
+      ],
+      "service_notes": [
+        {
+          "topic": "Chain",
+          "value": "520 series X-ring, 104 links",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Final drive ratio",
+          "value": "3.36:1 (43/15)",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Chain length over 20 links",
+          "value": "323.7 mm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Slack check",
+          "value": "Measured as vertical movement midway between the sprockets, at the chain's tightest point, bike upright and unladen",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 108",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=108",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "After adjusting",
+          "value": "Adjuster lock nuts 11 Nm, rear wheel spindle nut 98 Nm",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 109",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=109",
+          "checked_date": "2026-12-15"
+        }
       ]
     },
     {
@@ -1270,6 +1477,22 @@
           "target_id": "PART_ENGINE_CYLINDER_HEAD_FINS",
           "relationship": "feeds",
           "explanation": "The in-tank pump supplies pressurised fuel to the injector at the intake."
+        }
+      ],
+      "service_notes": [
+        {
+          "topic": "Fuel",
+          "value": "Unleaded, 91 RON",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
+        },
+        {
+          "topic": "Tank capacity",
+          "value": "13 litres",
+          "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), p. 176",
+          "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
+          "checked_date": "2026-12-15"
         }
       ]
     },

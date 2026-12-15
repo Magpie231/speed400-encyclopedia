@@ -187,7 +187,8 @@ export function PartsRig({ children }: { children: ReactNode }) {
     if (!group) return;
     if (consumeScanRequest()) scan(group);
 
-    const { selectedId, hoveredId, viewMode, explode, activeSubsystems, demos, demoReady } = useShowroom.getState();
+    const { selectedId, hoveredId, viewMode, explode, activeSubsystems, demos, demoReady, photoMode } =
+      useShowroom.getState();
     const related = relatedIdsOf(selectedId);
     const driver = getPartVisualDriver();
     const delta = Math.min(dt, 0.1);
@@ -223,6 +224,7 @@ export function PartsRig({ children }: { children: ReactNode }) {
 
       record.pickable = activeSubsystems.includes(record.part.subsystem);
       const target = targetsFor(record, selectedId, hoveredId, related, viewMode === 'isolate', pulse);
+      if (photoMode) target.glow = 0; // clean paint and metal: no selection or hover accents
       if (target.glow > 0) record.accent.lerp(target.accent, 1 - Math.exp(-14 * delta));
       record.glow = MathUtils.damp(record.glow, target.glow, 12, delta);
       record.ghost = MathUtils.damp(record.ghost, target.ghost, 9, delta);

@@ -7,6 +7,7 @@ import { BikeAssets, probeAsset } from './BikeAssets';
 import { CameraRig, HOME_POSITION } from './CameraRig';
 import { PartsRig } from './PartsRig';
 import { ShowroomFx } from './ShowroomFx';
+import { SnapshotBridge } from './snapshot';
 import { StudioRig } from './StudioRig';
 
 const CLICK_SLOP_PX = 5;
@@ -49,6 +50,7 @@ export function App() {
           <BikeAssets />
         </PartsRig>
         <CameraRig />
+        <SnapshotBridge />
       </Canvas>
       <Hud />
     </div>

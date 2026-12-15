@@ -25,6 +25,15 @@ export interface PartInteraction {
   explanation: string;
 }
 
+export interface ServiceNote {
+  topic: string;
+  value: string;
+  /** Document and page the figure was read from. */
+  source?: string;
+  source_url: string;
+  checked_date: string;
+}
+
 export interface Part {
   id: string;
   display_name: string;
@@ -37,6 +46,7 @@ export interface Part {
   specs: Record<string, string>;
   explode_vector: [number, number, number];
   interacts_with: PartInteraction[];
+  service_notes?: ServiceNote[];
 }
 
 interface Catalog {
@@ -61,6 +71,35 @@ export function isPartId(id: string): boolean {
 }
 
 const NO_RELATED: ReadonlySet<string> = new Set();
+
+/** One undirected link per pair of parts that interact (in either direction). */
+export interface PartLink {
+  a: string;
+  b: string;
+}
+
+const linkKeys = new Set<string>();
+export const LINKS: readonly PartLink[] = PARTS.flatMap((part) =>
+  part.interacts_with.flatMap((edge) => {
+    const [a, b] = part.id < edge.target_id ? [part.id, edge.target_id] : [edge.target_id, part.id];
+    const key = `${a}|${b}`;
+    if (!byId.has(edge.target_id) || linkKeys.has(key)) return [];
+    linkKeys.add(key);
+    return [{ a, b }];
+  }),
+);
+
+const neighbours = new Map<string, Set<string>>(PARTS.map((part) => [part.id, new Set<string>()]));
+for (const { a, b } of LINKS) {
+  neighbours.get(a)!.add(b);
+  neighbours.get(b)!.add(a);
+}
+
+/** Parts linked to `id` in either direction. */
+export function linkedIdsOf(id: string | null): ReadonlySet<string> {
+  return (id && neighbours.get(id)) || NO_RELATED;
+}
+
 const relatedCache = new Map<string, ReadonlySet<string>>();
 
 /** IDs a part declares in `interacts_with` (only ones that exist in the catalog). */

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { showroom, type ShowroomController } from '../shaders/showroom.mjs';
 import { useShowroom } from '../store/useShowroom';
 import { partRegistry } from './partRegistry';
+import { setFrameRenderer } from './snapshot';
 
 /**
  * Mounts the asset pipeline's showroom (src/shaders/showroom.mjs): the studio EXR,
@@ -33,6 +34,7 @@ export function ShowroomFx({ url, onFail }: { url: string; onFail: () => void })
         const { width, height } = gl.domElement.getBoundingClientRect();
         created.resize(width, height);
         controller.current = created;
+        setFrameRenderer(() => created.render(0));
       },
       (error: unknown) => {
         console.error('[speed400] showroom failed to start, using the procedural studio', error);
@@ -43,6 +45,7 @@ export function ShowroomFx({ url, onFail }: { url: string; onFail: () => void })
       cancelled = true;
       controller.current = null;
       focused.current = null;
+      setFrameRenderer(null);
       made?.dispose();
       gl.toneMappingExposure = exposure;
     };

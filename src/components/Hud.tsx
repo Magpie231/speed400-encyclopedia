@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { downloadSnapshot } from '../app/snapshot';
 import { SUBSYSTEMS, SUBSYSTEM_LABEL, getPart } from '../store/catalog';
 import { useShowroom, type AssetSource } from '../store/useShowroom';
 import { InspectionDrawer } from './InspectionDrawer';
+import { SystemsMap } from './SystemsMap';
 import { Toolbar } from './Toolbar';
 
 const SOURCE_BADGE: Record<AssetSource, { label: string; title: string; glb: boolean } | null> = {
@@ -62,16 +64,46 @@ function HoverTag() {
   );
 }
 
+/** The only thing on screen in photo mode: a small, dimmed control strip in the corner. */
+function PhotoBar() {
+  const setPhotoMode = useShowroom((state) => state.setPhotoMode);
+  const [saved, setSaved] = useState(false);
+
+  const snapshot = async () => {
+    if (!(await downloadSnapshot())) return;
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1600);
+  };
+
+  return (
+    <div className="photo-bar glass" role="toolbar" aria-label="Photo mode">
+      <button type="button" className="btn btn--primary" onClick={() => void snapshot()}>
+        {saved ? 'Saved' : 'Snapshot PNG'}
+      </button>
+      <button type="button" className="btn" title="Exit photo mode (P or Esc)" onClick={() => setPhotoMode(false)}>
+        Exit
+      </button>
+    </div>
+  );
+}
+
 export function Hud() {
   const hasSelection = useShowroom((state) => state.selectedId !== null);
   const inTour = useShowroom((state) => state.tour !== null);
+  const mapOpen = useShowroom((state) => state.mapOpen);
+  const photoMode = useShowroom((state) => state.photoMode);
   const assetSource = useShowroom((state) => state.assetSource);
   const badge = SOURCE_BADGE[assetSource];
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const store = useShowroom.getState();
-      if (event.key === 'Escape') return store.select(null);
+      // Escape backs out one layer at a time: photo mode, then the map, then the selection.
+      if (event.key === 'Escape') {
+        if (store.photoMode) return store.setPhotoMode(false);
+        if (store.mapOpen && !store.selectedId) return store.toggleMap();
+        return store.select(null);
+      }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
 
       // Typing in the search box is never a shortcut; a focused slider keeps its arrow keys.
@@ -85,6 +117,10 @@ export function Hud() {
       else if (key === 'e') store.toggleExplode();
       else if (key === 'x') store.toggleIsolate();
       else if (key === 'r') store.resetView();
+      else if (key === 'm') {
+        if (store.photoMode) store.setPhotoMode(false);
+        store.toggleMap();
+      } else if (key === 'p') store.setPhotoMode(!store.photoMode);
       else if (store.tour && !field && key === 'arrowright') store.stepTour(1);
       else if (store.tour && !field && key === 'arrowleft') store.stepTour(-1);
       else return;
@@ -94,8 +130,16 @@ export function Hud() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  if (photoMode) {
+    return (
+      <div className="hud hud--photo">
+        <PhotoBar />
+      </div>
+    );
+  }
+
   return (
-    <div className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}`}>
+    <div className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}${mapOpen ? ' map-open' : ''}`}>
       <header className="brand">
         <p className="eyebrow">3D Interactive Encyclopedia</p>
         <h1 className="brand__title">Triumph Speed 400</h1>
@@ -107,6 +151,7 @@ export function Hud() {
       </header>
 
       <Toolbar />
+      <SystemsMap />
       <InspectionDrawer />
       <HoverTag />
     </div>

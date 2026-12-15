@@ -97,10 +97,11 @@ if (errors.length) {
   process.exit(1);
 }
 
+const notes = parts.reduce((count, part) => count + (part.service_notes?.length ?? 0), 0);
 const verified = parts.filter((part) => part.oem_part_number !== 'TBD').length;
 console.log(
   `parts_catalog.json OK: schema valid, ${parts.length}/${registry.size} CONTRACT.md parts, ` +
     `${edges} interaction edges, ${proxyIds.size} proxy volumes, ` +
     `${verified} OEM numbers verified, ${parts.length - verified} TBD, ` +
-    `${tours.length} tours (${tours.reduce((n, t) => n + t.steps.length, 0)} steps)`,
+    `${notes} service notes, ${tours.length} tours (${tours.reduce((n, t) => n + t.steps.length, 0)} steps)`,
 );

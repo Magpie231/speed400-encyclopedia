@@ -127,6 +127,26 @@ export function InspectionDrawer() {
           </section>
         )}
 
+        {part.service_notes && part.service_notes.length > 0 && (
+          <section className="field">
+            <h3 className="eyebrow">Service &amp; wear</h3>
+            <dl className="specs">
+              {part.service_notes.map((note) => (
+                <div key={note.topic} style={{ display: 'contents' }}>
+                  <dt>{note.topic}</dt>
+                  <dd>
+                    {note.value}
+                    <a className="specs__src" href={note.source_url} target="_blank" rel="noreferrer noopener">
+                      {note.source ?? hostOf(note.source_url)}
+                    </a>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="fine">Read from the owner's handbook on {part.service_notes[0].checked_date}. Check your own handbook before working on the bike.</p>
+          </section>
+        )}
+
         {part.interacts_with.length > 0 && (
           <section className="field">
             <h3 className="eyebrow">Interacts with</h3>
