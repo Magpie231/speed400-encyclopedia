@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const { createHash } = require('node:crypto')
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
-const { id, model: path, textures, work, powertrain, front } = require('./asset.cjs')
+const { id, model: path, textures, work, powertrain, front, wheels } = require('./asset.cjs')
 fs.mkdirSync(work, { recursive: true })
 const src = fs.readFileSync(path)
 const end = 20 + src.readUInt32LE(12)
@@ -17,7 +17,7 @@ const expected = [
 ]
   .map((m) => m[1])
   .sort()
-assert.equal(expected.length, powertrain || front ? 7 : 3)
+assert.equal(expected.length, wheels ? 11 : powertrain || front ? 7 : 3)
 const children = front
   ? {
       SliderL: 'PART_SUSP_FRONT_FORK_USD_L',
@@ -28,7 +28,14 @@ const children = front
       GaugeGlass: 'PART_INSTRUMENTS_SPEEDO_LCD',
       LCD: 'PART_INSTRUMENTS_SPEEDO_LCD',
     }
-  : {}
+  : wheels
+    ? {
+        DamperRod: 'PART_SUSP_REAR_MONOSHOCK',
+        Coil: 'PART_SUSP_REAR_MONOSHOCK',
+        Countershaft: 'PART_DRIVE_CHAIN_SPROCKET',
+        RollerChain: 'PART_DRIVE_CHAIN_SPROCKET',
+      }
+    : {}
 const names = [...expected, ...Object.keys(children)].sort()
 assert.deepEqual(g.nodes.map((x) => x.name).sort(), names)
 assert.deepEqual(g.meshes.map((x) => x.name).sort(), names)
@@ -82,6 +89,17 @@ async function audit() {
       near(world, [0, 0.989 + 0.0095 * h, 0.49 - 0.0095 * 0.62])
       near(node.extras.axis, [0, h, -0.62])
       near([node.extras.sweep], [(214 * Math.PI) / 180])
+    } else if (wheels && !node.name.includes('CALIPER')) {
+      if (node.name === 'Coil' || node.name.endsWith('MONOSHOCK')) near(world, [0, 0.65, -0.193])
+      else if (node.name === 'DamperRod') near(world, [0, 0.439, -0.292])
+      else if (node.name === 'Countershaft') near(world, [0.085, 0.404838, -0.104284])
+      else
+        near(
+          world,
+          node.name.includes('FRONT') || node.name.endsWith('RING_F')
+            ? [0, 0.2929, 0.6885]
+            : [0, 0.3059, -0.6885],
+        )
     } else near(world, arm ? [0, 0.387, -0.202] : node.extras.massCenter)
     assert.equal(mesh.primitives.length, 1)
     const p = mesh.primitives[0],
@@ -96,7 +114,13 @@ async function audit() {
     assert.equal(geo.num_faces() * 3, g.accessors[p.indices].count)
     triangles += geo.num_faces()
     const arrays = {}
-    for (const [name, n] of Object.entries({ POSITION: 3, NORMAL: 3, TEXCOORD_0: 2, TANGENT: 4 })) {
+    for (const [name, n] of Object.entries({
+      POSITION: 3,
+      NORMAL: 3,
+      TEXCOORD_0: 2,
+      TANGENT: 4,
+      ...(node.name === 'RollerChain' ? { _LINK: 1 } : {}),
+    })) {
       assert.equal(g.accessors[p.attributes[name]].count, geo.num_points())
       const attr = dec.GetAttributeByUniqueId(geo, ext.attributes[name])
       const values = new m.DracoFloat32Array()
@@ -113,6 +137,23 @@ async function audit() {
       m.destroy(values)
     }
     const pos = arrays.POSITION
+    if (node.name === 'RollerChain') {
+      assert.equal(node.extras.links, 104)
+      assert.deepEqual(
+        [...new Set(arrays._LINK.map(Math.round))].sort((a, b) => a - b),
+        Array.from({ length: 104 }, (_, i) => i),
+      )
+    }
+    if (wheels && /TIRE|DISC/.test(node.name)) {
+      let radius = 0,
+        bottom = Infinity
+      for (let i = 0; i < pos.length; i += 3) {
+        bottom = Math.min(bottom, pos[i + 1] + world[1])
+        radius = Math.max(radius, Math.hypot(pos[i + 1], pos[i + 2]))
+      }
+      if (node.name.includes('TIRE')) near([bottom, radius], [0, world[1]], 0.000003)
+      else near([radius], [node.name.includes('300') ? 0.15 : 0.115])
+    }
     const face = new m.DracoInt32Array(),
       indices = new Uint32Array(geo.num_faces() * 3)
     const sum = [0, 0, 0]

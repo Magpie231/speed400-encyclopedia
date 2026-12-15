@@ -1,0 +1,239 @@
+{
+    "uri": "04_wheels_brakes_rear.glb",
+    "mimeType": "model/gltf-binary",
+    "validatorVersion": "2.0.0-dev.3.10",
+    "validatedAt": "2026-12-15T14:40:17.144Z",
+    "issues": {
+        "numErrors": 0,
+        "numWarnings": 8,
+        "numInfos": 21,
+        "numHints": 0,
+        "messages": [
+            {
+                "code": "UNSUPPORTED_EXTENSION",
+                "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_draco_mesh_compression'.",
+                "severity": 2,
+                "pointer": "/extensionsUsed/0"
+            },
+            {
+                "code": "UNSUPPORTED_EXTENSION",
+                "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_texture_basisu'.",
+                "severity": 2,
+                "pointer": "/extensionsUsed/1"
+            },
+            {
+                "code": "VALUE_NOT_IN_LIST",
+                "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+                "severity": 1,
+                "pointer": "/images/0/mimeType"
+            },
+            {
+                "code": "VALUE_NOT_IN_LIST",
+                "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+                "severity": 1,
+                "pointer": "/images/1/mimeType"
+            },
+            {
+                "code": "VALUE_NOT_IN_LIST",
+                "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+                "severity": 1,
+                "pointer": "/images/2/mimeType"
+            },
+            {
+                "code": "VALUE_NOT_IN_LIST",
+                "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+                "severity": 1,
+                "pointer": "/images/3/mimeType"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/0"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/1"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/2"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/3"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/4"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/5"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/6"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/7"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/8"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/9"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/10"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/11"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/12"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/13"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/bufferViews/14"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/images/0"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/images/1"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/images/2"
+            },
+            {
+                "code": "UNUSED_OBJECT",
+                "message": "This object may be unused.",
+                "severity": 2,
+                "pointer": "/images/3"
+            },
+            {
+                "code": "IMAGE_UNRECOGNIZED_FORMAT",
+                "message": "Image format not recognized.",
+                "severity": 1,
+                "pointer": "/images/0"
+            },
+            {
+                "code": "IMAGE_UNRECOGNIZED_FORMAT",
+                "message": "Image format not recognized.",
+                "severity": 1,
+                "pointer": "/images/1"
+            },
+            {
+                "code": "IMAGE_UNRECOGNIZED_FORMAT",
+                "message": "Image format not recognized.",
+                "severity": 1,
+                "pointer": "/images/2"
+            },
+            {
+                "code": "IMAGE_UNRECOGNIZED_FORMAT",
+                "message": "Image format not recognized.",
+                "severity": 1,
+                "pointer": "/images/3"
+            }
+        ],
+        "truncated": false
+    },
+    "info": {
+        "version": "2.0",
+        "generator": "Khronos glTF Blender I/O v5.2.41",
+        "extensionsUsed": [
+            "KHR_draco_mesh_compression",
+            "KHR_texture_basisu",
+            "KHR_materials_clearcoat",
+            "KHR_materials_anisotropy"
+        ],
+        "extensionsRequired": [
+            "KHR_draco_mesh_compression",
+            "KHR_texture_basisu"
+        ],
+        "resources": [
+            {
+                "pointer": "/buffers/0",
+                "mimeType": "application/gltf-buffer",
+                "storage": "glb",
+                "byteLength": 44231296
+            },
+            {
+                "pointer": "/images/0",
+                "storage": "buffer-view"
+            },
+            {
+                "pointer": "/images/1",
+                "storage": "buffer-view"
+            },
+            {
+                "pointer": "/images/2",
+                "storage": "buffer-view"
+            },
+            {
+                "pointer": "/images/3",
+                "storage": "buffer-view"
+            }
+        ],
+        "animationCount": 0,
+        "materialCount": 1,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 15,
+        "totalVertexCount": 461715,
+        "totalTriangleCount": 530560,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 5
+    }
+}
