@@ -2,6 +2,7 @@ import { useShowroom } from '../../store/useShowroom';
 import { suspensionState } from '../kinematics';
 import { audioEngine } from './AudioEngine';
 
+const GESTURES = ['pointerdown', 'pointerup', 'keydown'] as const;
 const HOVER_GAP_MS = 70;
 const DETENT_GAP_MS = 55;
 /** One detent every 5 % of explode travel. */
@@ -18,6 +19,10 @@ export function bindAudio(): () => void {
   };
 
   const unlock = () => {
+    // Only some events count as a user gesture (a touch counts on release, Escape never
+    // does). Creating the context on any other event leaves it suspended with a console
+    // warning, so wait for one the browser accepts.
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
     const first = !audioEngine.unlocked;
     audioEngine.unlock();
     if (!first) return;
@@ -27,8 +32,7 @@ export function bindAudio(): () => void {
     audioEngine.setSuspension(state.demos.suspension);
     audioEngine.setDrivetrain(state.demos.drivetrain);
   };
-  window.addEventListener('pointerdown', unlock, true);
-  window.addEventListener('keydown', unlock, true);
+  for (const type of GESTURES) window.addEventListener(type, unlock, true);
   audioEngine.setTravelSource(() => suspensionState.travel);
 
   let lastHover = 0;
@@ -60,7 +64,6 @@ export function bindAudio(): () => void {
 
   return () => {
     unsubscribe();
-    window.removeEventListener('pointerdown', unlock, true);
-    window.removeEventListener('keydown', unlock, true);
+    for (const type of GESTURES) window.removeEventListener(type, unlock, true);
   };
 }

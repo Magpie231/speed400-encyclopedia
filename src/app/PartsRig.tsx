@@ -245,6 +245,8 @@ export function PartsRig({ children }: { children: ReactNode }) {
 
   const onPointerMove = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
+    // Orbiting with a button held is not hovering: no highlight flicker or hover ticks.
+    if (event.buttons) return;
     useShowroom.getState().hover(pick(event.intersections));
   };
 

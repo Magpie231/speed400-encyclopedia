@@ -80,9 +80,12 @@ function PhotoPill() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setAwake(false), PILL_LINGER_MS);
     };
+    // pointerdown as well: a tap on a touch screen produces no pointermove.
     window.addEventListener('pointermove', wake);
+    window.addEventListener('pointerdown', wake);
     return () => {
       window.removeEventListener('pointermove', wake);
+      window.removeEventListener('pointerdown', wake);
       window.clearTimeout(timer);
     };
   }, []);
@@ -125,6 +128,8 @@ export function Hud() {
         return store.select(null);
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // A held key must not flip a toggle back and forth; only tour stepping repeats.
+      if (event.repeat && !event.key.startsWith('Arrow')) return;
 
       // Typing in the search box is never a shortcut; a focused slider keeps its arrow keys.
       const target = event.target as HTMLElement | null;
