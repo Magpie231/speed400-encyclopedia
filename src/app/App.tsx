@@ -5,6 +5,7 @@ import { Hud } from '../components/Hud';
 import { useShowroom } from '../store/useShowroom';
 import { BikeAssets, probeAsset } from './BikeAssets';
 import { CameraRig, HOME_POSITION } from './CameraRig';
+import { FrontEndRig } from './FrontEndRig';
 import { PartsRig } from './PartsRig';
 import { ShowroomFx } from './ShowroomFx';
 import { SnapshotBridge } from './snapshot';
@@ -49,6 +50,8 @@ export function App() {
         <PartsRig>
           <BikeAssets />
         </PartsRig>
+        {/* The showroom renderer drives the front-end rig itself; without it, this does. */}
+        {studio === 'fallback' && <FrontEndRig />}
         <CameraRig />
         <SnapshotBridge />
       </Canvas>
