@@ -4,7 +4,9 @@
 //   2. 1-to-1 against the PART_* registry in CONTRACT.md Section 4, including
 //      which sub-assembly each ID is listed under;
 //   3. every interacts_with edge points at a real, different part;
-//   4. the dev proxy (src/app/DevProxyBike.tsx) has a volume for every part.
+//   4. the dev proxy (src/app/DevProxyBike.tsx) has a volume for every part;
+//   5. data/tours.json: every step names a real part and, unless it is marked
+//      new_chain, is linked by an interaction edge to an earlier step.
 // Run with: npm run validate:data
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +67,30 @@ const proxyIds = new Set([...proxy.matchAll(/^\s{2}(PART_[A-Z0-9_]+):/gm)].map((
 for (const id of idSet) if (!proxyIds.has(id)) errors.push(`no dev proxy volume: ${id}`);
 for (const id of proxyIds) if (!idSet.has(id)) errors.push(`dev proxy volume for unknown part: ${id}`);
 
+// 5. guided tours
+const tours = JSON.parse(read('./tours.json')).tours ?? [];
+const linked = (a, b) =>
+  parts.some(
+    (part) =>
+      (part.id === a && part.interacts_with?.some((edge) => edge.target_id === b)) ||
+      (part.id === b && part.interacts_with?.some((edge) => edge.target_id === a)),
+  );
+const tourIds = new Set();
+for (const tour of tours) {
+  if (!tour.id || tourIds.has(tour.id)) errors.push(`tours.json: missing or duplicate tour id ${tour.id}`);
+  tourIds.add(tour.id);
+  if (!tour.title || !tour.steps?.length) errors.push(`tours.json: ${tour.id} needs a title and steps`);
+  (tour.steps ?? []).forEach((step, index) => {
+    const where = `tours.json: ${tour.id} step ${index + 1}`;
+    if (!idSet.has(step.part_id)) return errors.push(`${where}: unknown part ${step.part_id}`);
+    if (!step.headline || !step.callout) errors.push(`${where}: needs a headline and a callout`);
+    const earlier = tour.steps.slice(0, index).map((s) => s.part_id);
+    if (index > 0 && !step.new_chain && !earlier.some((id) => linked(id, step.part_id))) {
+      errors.push(`${where}: ${step.part_id} has no interaction edge to an earlier step`);
+    }
+  });
+}
+
 if (errors.length) {
   console.error(`parts_catalog.json: ${errors.length} problem(s)`);
   for (const error of errors) console.error(`  - ${error}`);
@@ -75,5 +101,6 @@ const verified = parts.filter((part) => part.oem_part_number !== 'TBD').length;
 console.log(
   `parts_catalog.json OK: schema valid, ${parts.length}/${registry.size} CONTRACT.md parts, ` +
     `${edges} interaction edges, ${proxyIds.size} proxy volumes, ` +
-    `${verified} OEM numbers verified, ${parts.length - verified} TBD`,
+    `${verified} OEM numbers verified, ${parts.length - verified} TBD, ` +
+    `${tours.length} tours (${tours.reduce((n, t) => n + t.steps.length, 0)} steps)`,
 );
