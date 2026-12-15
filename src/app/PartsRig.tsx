@@ -13,7 +13,6 @@ import {
 } from 'three';
 import { getPart, relatedIdsOf } from '../store/catalog';
 import { stepDrivetrain } from './drivetrain';
-import { runningGearNeedsRest } from './runningGearDriver';
 import { useShowroom } from '../store/useShowroom';
 import {
   AXLE_CARRIED,
@@ -189,7 +188,7 @@ export function PartsRig({ children }: { children: ReactNode }) {
     if (!group) return;
     if (consumeScanRequest()) scan(group);
 
-    const { selectedId, hoveredId, viewMode, explode, activeSubsystems, demos, demoReady, photoMode, drivetrainSpin } =
+    const { selectedId, hoveredId, viewMode, explode, activeSubsystems, demos, demoReady, photoMode } =
       useShowroom.getState();
     const related = relatedIdsOf(selectedId);
     const driver = getPartVisualDriver();
@@ -204,10 +203,10 @@ export function PartsRig({ children }: { children: ReactNode }) {
     );
     if (Math.abs(explodeState.amount) < 1e-4) explodeState.amount = 0;
 
-    stepDrivetrain(drivetrainSpin, delta);
+    stepDrivetrain(demos.drivetrain, delta);
 
     // Rear suspension: the swingarm turns about its pivot and the axle-mounted parts ride with it.
-    const travel = stepSuspension(demos.suspension && demoReady.suspension && !runningGearNeedsRest(), delta);
+    const travel = stepSuspension(demos.suspension && demoReady.suspension, delta);
     if (travel > 0) {
       swingarmQuaternion(travel, travelQuat);
       axleOffset(travel, axleShift);

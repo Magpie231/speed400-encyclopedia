@@ -12,7 +12,7 @@ export const SWINGARM_ID = 'PART_CHASSIS_SWINGARM_ALU';
 export const REAR_TRAVEL_M = 0.13;
 
 /** Parts carried on the rear axle. PartsRig moves these with it; the chain and sprockets are
- *  moved by the running-gear rig, and the shock is compressed by it. */
+ *  moved by the pipeline's running-gear rig, and the shock is compressed by it. */
 export const AXLE_CARRIED: ReadonlySet<string> = new Set([
   'PART_WHEEL_REAR_17_ALLOY',
   'PART_TIRE_REAR_METZELER',

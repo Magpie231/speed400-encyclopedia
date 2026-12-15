@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { connectFrontEnd } from '../shaders/fx/viewerFront.mjs';
-import { poseRunningGear } from './runningGearDriver';
+import { drivetrainState } from './drivetrain';
 
 /**
  * Runs the pipeline's rigs (ignition self-test, fork travel, running gear) when the showroom renderer,
@@ -20,9 +20,6 @@ export function FrontEndRig() {
     };
   }, []);
 
-  useFrame((_, dt) => {
-    rig.current?.update(dt);
-    poseRunningGear(false);
-  });
+  useFrame((_, dt) => rig.current?.update(Math.min(dt, 0.1), drivetrainState.speed));
   return null;
 }

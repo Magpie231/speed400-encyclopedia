@@ -1,9 +1,10 @@
 /**
  * Drivetrain Spin: how fast the running gear is turning and how far it has rolled.
  *
- * One clock for picture and sound. The render loop advances it, the running-gear rig
- * poses the wheels, sprockets and chain from `distance`, and the audio engine plays
- * the chain loop at `speed` times its recorded rate, so tooth for tooth they agree.
+ * One clock for picture and sound. The render loop advances it; `speed` is passed to the
+ * pipeline's rig (`render(dt, speed)` / `update(dt, speed)`), which turns the wheels,
+ * sprockets and chain at that fraction of full speed, and the audio engine plays the
+ * chain loop at the same fraction of its recorded rate, so tooth for tooth they agree.
  */
 
 /** Surface speed at full spin, m/s. The asset pipeline's rig uses the same figure, and
