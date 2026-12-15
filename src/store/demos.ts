@@ -13,7 +13,7 @@ import { useShowroom, type DemoKey } from './useShowroom';
 export const DEMOS: readonly { key: DemoKey; label: string; hint: string }[] = [
   { key: 'ignition', label: 'Ignition Key-On', hint: 'Instrument sweep and lighting self-check' },
   { key: 'drivetrain', label: 'Drivetrain Spin', hint: 'Crank, clutch, chain and rear wheel turning together' },
-  { key: 'suspension', label: 'Suspension Travel', hint: 'Fork and monoshock cycling through their stroke' },
+  { key: 'suspension', label: 'Suspension Travel', hint: 'Rear suspension cycling through its 130 mm of wheel travel' },
 ];
 
 /** Subscribe a component to one demo's on/off state. */

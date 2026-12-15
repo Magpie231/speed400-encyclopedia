@@ -1,4 +1,4 @@
-import { Box3, Color, Vector3, type Object3D } from 'three';
+import { Box3, Color, Vector3, type Object3D, type Quaternion } from 'three';
 import type { Part } from '../store/catalog';
 import type { MaterialRecord } from './partVisuals';
 
@@ -8,6 +8,13 @@ export interface PartRecord {
   object: Object3D;
   /** Local position with the bike assembled. */
   basePosition: Vector3;
+  /** Local rotation with the bike assembled and at rest. */
+  baseQuaternion: Quaternion;
+  /** Turns a bike-space offset into the node's parent space (inverse parent rotation, parent scale). */
+  parentInverse: Quaternion;
+  parentScale: Vector3;
+  /** True for compiled .glb geometry, false for a dev proxy stand-in. */
+  compiled: boolean;
   /** `explode_vector` (metres, bike space) expressed in the node's parent space. */
   explodeLocal: Vector3;
   /** World-space bounds with the bike assembled. */

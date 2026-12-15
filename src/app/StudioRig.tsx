@@ -1,12 +1,6 @@
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
-import { Suspense, useEffect, useState } from 'react';
-import { probeAsset } from './BikeAssets';
 
 export const STUDIO_BACKDROP = '#0b0d10';
-
-/** Astra's studio HDRI (prompts/astra_asset_pipeline.md, Stage 4). Used when present. */
-const HDRI_URL = `${import.meta.env.BASE_URL}assets/hdri/studio_showroom_4k.exr`;
-const EXR_MAGIC = [0x76, 0x2f, 0x31, 0x01];
 
 /**
  * Procedural softbox stand-in: an overhead strip bank, a warm key and cool rim
@@ -26,33 +20,15 @@ function ProceduralSoftboxes() {
   );
 }
 
+/** Fallback studio, used only when the pipeline's showroom (ShowroomFx) is unavailable. */
 export function StudioRig() {
-  const [hdri, setHdri] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void probeAsset(HDRI_URL, EXR_MAGIC).then((present) => {
-      if (!cancelled) setHdri(present);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
     <>
       <color attach="background" args={[STUDIO_BACKDROP]} />
       <fog attach="fog" args={[STUDIO_BACKDROP, 4.5, 13]} />
+      <ProceduralSoftboxes />
 
-      {hdri ? (
-        <Suspense fallback={<ProceduralSoftboxes />}>
-          <Environment files={HDRI_URL} />
-        </Suspense>
-      ) : (
-        <ProceduralSoftboxes />
-      )}
-
-      {/* A little direct light so matte parts keep their form under any HDRI. */}
+      {/* A little direct light so matte parts keep their form. */}
       <directionalLight position={[-3, 5, 4]} intensity={0.55} />
       <directionalLight position={[4, 3, -5]} intensity={0.35} color="#c3d6ff" />
 
