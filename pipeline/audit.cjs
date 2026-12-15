@@ -1,35 +1,34 @@
 // The Khronos web validator does not decode Draco. Verify the payload separately.
 const fs = require('node:fs')
+const { createHash } = require('node:crypto')
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
-const path = 'public/assets/models/01_chassis_frame.glb'
+const { id, model: path, textures, work, powertrain } = require('./asset.cjs')
+fs.mkdirSync(work, { recursive: true })
 const src = fs.readFileSync(path)
 const end = 20 + src.readUInt32LE(12)
 const g = JSON.parse(src.subarray(20, end))
 const expected = [
   ...fs
     .readFileSync('CONTRACT.md', 'utf8')
-    .split('### `01_chassis_frame`')[1]
+    .split('### `' + id + '`')[1]
     .split('###')[0]
     .matchAll(/`(PART_\w+)`/g),
 ]
   .map((m) => m[1])
   .sort()
-assert.equal(expected.length, 3)
+assert.equal(expected.length, powertrain ? 7 : 3)
 assert.deepEqual(g.nodes.map((x) => x.name).sort(), expected)
 assert.deepEqual(g.meshes.map((x) => x.name).sort(), expected)
-assert.deepEqual(g.scenes[g.scene].nodes.slice().sort(), [0, 1, 2])
+assert.deepEqual(g.scenes[g.scene].nodes.slice().sort(), expected.map((_, i) => i))
 function bytes(id) {
   const v = g.bufferViews[id],
     start = end + 8 + (v.byteOffset || 0)
   return src.subarray(start, start + v.byteLength)
 }
+assert.deepEqual(g.images.map((img) => img.name).sort(), ['albedo', 'finish', 'normal', 'orm'])
 for (const img of g.images) {
-  assert(
-    bytes(img.bufferView).equals(
-      fs.readFileSync('public/assets/textures/01_chassis_frame/' + img.name + '.ktx2'),
-    ),
-  )
+  assert(bytes(img.bufferView).equals(fs.readFileSync(textures + img.name + '.ktx2')))
 }
 function near(a, b, tol = 0.00001) {
   assert(a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < tol), JSON.stringify([a, b]))
@@ -45,6 +44,7 @@ async function audit() {
     near(node.rotation || [0, 0, 0, 1], [0, 0, 0, 1])
     const arm = node.name === 'PART_CHASSIS_SWINGARM_ALU'
     near(node.translation, arm ? [0, 0.387, -0.202] : node.extras.massCenter)
+    assert.equal(mesh.primitives.length, 1)
     const p = mesh.primitives[0],
       ext = p.extensions.KHR_draco_mesh_compression
     const dec = new m.Decoder(),
@@ -102,12 +102,13 @@ async function audit() {
     }
     // Feed the actual decoded geometry to the Cycles QA renderer.
     for (const [name, arr] of Object.entries({ ...arrays, indices }))
-      fs.writeFileSync('pipeline/dist/' + node.name + '.' + name, Buffer.from(arr.buffer))
+      fs.writeFileSync(work + node.name + '.' + name, Buffer.from(arr.buffer))
     console.log(node.name, geo.num_faces(), node.translation)
     for (const obj of [face, geo, buf, dec]) m.destroy(obj)
   }
   console.log('triangles', triangles, 'bytes', src.length)
   execFileSync('python3', ['pipeline/check_edges.py', ...expected], { stdio: 'inherit' })
   execFileSync(process.execPath, ['pipeline/validate.cjs', path], { stdio: 'inherit' })
+  fs.writeFileSync(work + 'audited.sha256', createHash('sha256').update(src).digest('hex'))
 }
 audit()

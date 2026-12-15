@@ -57,6 +57,7 @@ global.Worker = class {
     this.pending.then((w) => w.terminate())
   }
 }
+const powertrain = process.env.ACTIVE_MODULE === '02_powertrain_tr400'
 const draco = new DRACOLoader().setDecoderPath('https://local.invalid/draco/gltf/')
 const ktx = new KTX2Loader()
   .setTranscoderPath('https://local.invalid/basis/')
@@ -69,6 +70,18 @@ try {
     '',
   )
   assert.equal(scene.children.length, 3)
+  if (powertrain) {
+    const data = fs.readFileSync('public/assets/models/02_powertrain_tr400.glb')
+    const engine = await loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '')
+    assert.equal(engine.scene.children.length, 7)
+    for (const mesh of [...engine.scene.children]) {
+      assert(mesh.material.isMeshPhysicalMaterial)
+      assert.equal(mesh.material.iridescenceIOR, 1.4)
+      assert.equal(mesh.material.iridescenceMap.mipmaps.length, 13)
+      assert(mesh.geometry.getAttribute('tangent'))
+      scene.add(mesh)
+    }
+  }
   for (const m of scene.children) {
     console.log(m.name, m.geometry.attributes.position.count, m.position.toArray(), m.material.type)
     for (const k of [
@@ -86,10 +99,16 @@ try {
     }
   }
   const rig = JSON.parse(fs.readFileSync('public/assets/models/01_chassis_frame.rig.json'))
+  if (powertrain) {
+    Object.assign(rig, JSON.parse(fs.readFileSync('public/assets/models/02_powertrain_tr400.rig.json')))
+    for (const mesh of scene.children) assert(rig[mesh.name].release.length > 0)
+  }
   const path = process.env.PARTS_CATALOG ?? 'data/parts_catalog.json'
   const catalog =
     process.env.PARTS_CATALOG || fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : null
-  const parts = catalog?.parts.filter((p) => p.subsystem === '01_chassis_frame')
+  const parts = catalog?.parts.filter((p) =>
+    p.subsystem === '01_chassis_frame' || (powertrain && p.subsystem === '02_powertrain_tr400'))
+  if (powertrain) assert.equal(parts.length, 10)
   const home = new Map(scene.children.map((m) => [m.name, m.position.clone()]))
   const fx = inspection(scene, scene, catalog, rig)
   const arm = scene.getObjectByName('PART_CHASSIS_SWINGARM_ALU')
@@ -112,11 +131,24 @@ try {
     }
     fx.select(null)
     fx.explode(true)
+    if (powertrain) {
+      const cover = scene.getObjectByName('PART_ENGINE_CLUTCH_COVER')
+      const fins = scene.getObjectByName('PART_ENGINE_CYLINDER_HEAD_FINS')
+      const shader = { ...T.ShaderLib.physical, uniforms: {} }
+      cover.material.onBeforeCompile(shader)
+      fx.update(0.06)
+      assert(shader.uniforms.lift.value > 0)
+      assert(cover.position.x < home.get(cover.name).x)
+      assert(fins.position.equals(home.get(fins.name)))
+    }
     for (let i = 0; i < 180; i++) fx.update(1 / 60)
     for (const { id, explode_vector } of parts) {
       const actual = scene.getObjectByName(id).position.clone().sub(home.get(id))
       assert(actual.distanceTo(new T.Vector3(...explode_vector)) < 1e-6)
     }
+    fx.explode(false)
+    for (let i = 0; i < 180; i++) fx.update(1 / 60)
+    for (const mesh of scene.children) assert(mesh.position.distanceTo(home.get(mesh.name)) < 1e-6)
     console.log('Catalog part IDs, interaction counts and explode offsets passed')
   }
   fx.dispose()

@@ -1,6 +1,7 @@
 // DOM adapter for the unmodified Khronos glTF Validator gh-pages build.
 // Only emulate the local file picker, progress UI and report element.
 const fs = require('node:fs')
+const { id, work } = require('./asset.cjs')
 global.self = global.window = global
 global.location = { protocol: 'file:' }
 global.Prism = { highlightAll() {} }
@@ -43,7 +44,7 @@ global.FileReader = class FileReader extends EventTarget {
   }
 }
 const input = new HTMLInputElement()
-input.files = new FileList(new File([fs.readFileSync(process.argv[2])], '01_chassis_frame.glb'))
+input.files = new FileList(new File([fs.readFileSync(process.argv[2])], id + '.glb'))
 const elements = { '#input': input, '#inputLink': new HTMLAnchorElement() }
 global.document = { currentScript: null, querySelector: (k) => (elements[k] ??= new HTMLDivElement()) }
 require('./dist/validator.dart.js')
@@ -56,6 +57,6 @@ const timer = setInterval(() => {
   if (!report) throw Error('Khronos validator did not emit a report')
   const { issues, validatorVersion } = JSON.parse(report)
   console.log('Validator', validatorVersion, 'errors', issues.numErrors, 'warnings', issues.numWarnings)
-  fs.writeFileSync('pipeline/dist/validation.json', report + '\n')
+  fs.writeFileSync(work + 'validation.json', report + '\n')
   process.exitCode = issues.numErrors ? 1 : 0
 }, 50)

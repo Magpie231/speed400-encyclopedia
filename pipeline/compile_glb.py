@@ -8,6 +8,8 @@ from PIL import Image
 
 D = Path(__file__).resolve().parent/'dist'
 os.chdir(D.parents[1])
+if os.getenv('ACTIVE_MODULE') == '02_powertrain_tr400':
+    D /= '02_powertrain_tr400'
 bpy.ops.wm.open_mainfile(filepath=str(D/'uv.blend'))
 for ob in bpy.context.scene.objects:
     ob.data.materials.clear()
