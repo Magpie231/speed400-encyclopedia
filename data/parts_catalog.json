@@ -223,20 +223,21 @@
       "id": "PART_ENGINE_CYLINDER_HEAD_FINS",
       "display_name": "Cylinder Head & Barrel",
       "subsystem": "02_powertrain_tr400",
-      "oem_part_number": "TA511009",
+      "oem_part_number": "TA511009 / 36TA0090",
       "estimated_price_aud": null,
       "price_source_url": "https://www.bike-parts-triumph.com/diagram/18919-cylinder-head-valve-drive?machine_id=158",
       "price_checked_date": "2026-12-15",
       "primary_function": "Four-valve DOHC cylinder head on a finned barrel. The head holds the cams, valves, spark plug and thermostat; the machined fins are a styling cue on a liquid-cooled engine and add a little surface cooling.",
       "specs": {
-        "Fiche description": "HEAD CYLINDER-HOLDER CAMSHAFT",
-        "Fiche section": "Cylinder Head & Valve Drive",
-        "UK list price": "£411.25 inc. VAT",
+        "Fiche description": "HEAD CYLINDER-HOLDER CAMSHAFT / CYL BLOCK WITH DECAL",
+        "Fiche section": "Cylinder Head & Valve Drive; Piston & Cylinder",
+        "UK list price": "£411.25 (head) + £487.68 (barrel) inc. VAT",
         "Valvetrain": "DOHC, 4 valves, shim-adjusted",
         "Head gasket": "TA511017",
         "Head cover": "TA511016",
-        "Cylinder barrel": "Number not verified (fiche page unavailable)",
-        "Fuelling": "Bosch EFI, ride-by-wire throttle"
+        "Cylinder barrel": "36TA0090 (£487.68)",
+        "Fuelling": "Bosch EFI, ride-by-wire throttle",
+        "Barrel fiche": "https://www.bike-parts-triumph.com/diagram/18916-piston-cylinder?machine_id=158"
       },
       "explode_vector": [
         0,

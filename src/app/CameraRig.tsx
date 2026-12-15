@@ -7,6 +7,8 @@ import { partFocus } from './partRegistry';
 
 /** Below this viewport width the drawer becomes a bottom sheet (see hud.css). */
 const DRAWER_MIN_VIEWPORT = 900;
+/** Bottom-sheet height as a fraction of the viewport. Mirrors `max-height: 46vh` in hud.css. */
+const SHEET_HEIGHT = 0.46;
 
 /** Inspection drawer width in CSS px. Mirrors `--panel-w` in hud.css: clamp(300px, 17.5vw, 420px). */
 export function drawerWidth(viewportWidth: number): number {
@@ -36,11 +38,25 @@ interface Focus {
 const offset = new Vector3();
 const center = new Vector3();
 
-/** Distance at which a sphere of `radius` fits the part of the viewport the drawer leaves free. */
-function fitDistance(camera: PerspectiveCamera, radius: number, freeAspect: number): number {
-  const vertical = MathUtils.degToRad(camera.fov);
-  const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * freeAspect);
-  const distance = (radius / Math.sin(Math.min(vertical, horizontal) / 2)) * FRAME_PADDING;
+/** CSS px of the viewport covered by the open inspection panel: a right drawer, or a bottom sheet when narrow. */
+function panelInset(open: boolean, width: number, height: number): { x: number; y: number } {
+  if (!open) return { x: 0, y: 0 };
+  return width >= DRAWER_MIN_VIEWPORT ? { x: drawerWidth(width), y: 0 } : { x: 0, y: height * SHEET_HEIGHT };
+}
+
+/** Distance at which a sphere of `radius` fits the part of the viewport the panel leaves free. */
+function fitDistance(
+  camera: PerspectiveCamera,
+  radius: number,
+  freeWidth: number,
+  freeHeight: number,
+  fullHeight: number,
+): number {
+  // Half-angles subtended by the free area, which is centred by the view offset.
+  const tanHalf = Math.tan(MathUtils.degToRad(camera.fov) / 2);
+  const vertical = Math.atan((tanHalf * freeHeight) / fullHeight);
+  const horizontal = Math.atan((tanHalf * freeWidth) / fullHeight);
+  const distance = (radius / Math.sin(Math.min(vertical, horizontal))) * FRAME_PADDING;
   return MathUtils.clamp(distance, MIN_DISTANCE, MAX_DISTANCE);
 }
 
@@ -49,15 +65,16 @@ function fitDistance(camera: PerspectiveCamera, radius: number, freeAspect: numb
  *
  * - Damped orbit, clamped so the camera never drops below the Y = 0 floor.
  * - Selecting a part glides the orbit target and distance to frame its bounds.
- * - While the inspection drawer is open the projection is shifted left by half
- *   the drawer width, so the framed part sits in the free area, never under it.
+ * - While the inspection panel is open the projection is shifted by half its size
+ *   (left for the drawer, up for the narrow-screen bottom sheet), so the framed
+ *   part sits in the free area, never under the panel.
  * - Any manual orbit input cancels an in-flight focus move immediately.
  */
 export function CameraRig() {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const focus = useRef<Focus | null>(null);
   const userDriving = useRef(false);
-  const shift = useRef(0);
+  const shift = useRef({ x: 0, y: 0 });
 
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const size = useThree((state) => state.size);
@@ -67,11 +84,12 @@ export function CameraRig() {
   const focusNonce = useShowroom((state) => state.focusNonce);
   const turntable = useShowroom((state) => state.turntable);
 
-  const drawerOpen = selectedId !== null && size.width >= DRAWER_MIN_VIEWPORT;
+  const inset = panelInset(selectedId !== null, size.width, size.height);
 
   useEffect(() => {
     const explode = viewMode === 'exploded' ? 1 : 0;
-    const freeAspect = (size.width - (drawerOpen ? drawerWidth(size.width) : 0)) / size.height;
+    const freeWidth = size.width - inset.x;
+    const freeHeight = size.height - inset.y;
     const radius = selectedId ? partFocus(selectedId, explode, center) : null;
 
     if (selectedId && radius !== null) {
@@ -87,12 +105,12 @@ export function CameraRig() {
           direction = offset.clone().setX(-offset.x).normalize();
         }
       }
-      focus.current = { target, distance: fitDistance(camera, Math.max(radius, MIN_FOCUS_RADIUS), freeAspect), direction };
+      focus.current = { target, distance: fitDistance(camera, Math.max(radius, MIN_FOCUS_RADIUS), freeWidth, freeHeight, size.height), direction };
     } else {
       const radiusAll = explode ? EXPLODED_RADIUS : HOME_RADIUS;
       focus.current = {
         target: (explode ? EXPLODED_TARGET : HOME_TARGET).clone(),
-        distance: fitDistance(camera, radiusAll, freeAspect) / FRAME_PADDING * 1.12,
+        distance: (fitDistance(camera, radiusAll, freeWidth, freeHeight, size.height) / FRAME_PADDING) * 1.12,
         direction: null,
       };
     }
@@ -107,9 +125,10 @@ export function CameraRig() {
     const delta = Math.min(dt, 0.1);
 
     // Keep the subject clear of the drawer.
-    shift.current = MathUtils.damp(shift.current, drawerOpen ? drawerWidth(size.width) / 2 : 0, 5, delta);
-    if (shift.current > 0.5) {
-      camera.setViewOffset(size.width, size.height, shift.current, 0, size.width, size.height);
+    shift.current.x = MathUtils.damp(shift.current.x, inset.x / 2, 5, delta);
+    shift.current.y = MathUtils.damp(shift.current.y, inset.y / 2, 5, delta);
+    if (shift.current.x > 0.5 || shift.current.y > 0.5) {
+      camera.setViewOffset(size.width, size.height, shift.current.x, shift.current.y, size.width, size.height);
     } else if (camera.view?.enabled) {
       camera.clearViewOffset();
     }
