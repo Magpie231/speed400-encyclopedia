@@ -628,8 +628,8 @@
       "display_name": "Handlebar, Grips & Switchgear",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA151051",
-      "estimated_price_aud": 229,
-      "price_source_url": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
+      "estimated_price_aud": 365.95,
+      "price_source_url": "https://oem.jcsmotorcycles.com.au/partFinder/fiche/triumph/0/speed-400/handlebars-mirrors",
       "price_checked_date": "2026-12-15",
       "primary_function": "Tapered aluminium handlebar. Gives the rider steering leverage and carries the grips, ride-by-wire throttle, brake and clutch levers and both switch housings.",
       "specs": {
@@ -640,7 +640,9 @@
         "Switch control LH / RH": "TA401401 / TA401402",
         "Grip LH / RH": "TA151002 / TA151017",
         "Clamps upper / lower": "56TA6B33 / 56TA6A33",
-        "Price basis": "UK list £115.13 (bar only) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
+        "Price basis": "Australian dealer list price (JCS Motorcycles OEM part finder), as indexed by web search on 2026-12-15. The page does not state whether GST is included.",
+        "Part number source": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
+        "AU list price": "A$365.95 (bar only)"
       },
       "explode_vector": [
         0,
@@ -675,8 +677,8 @@
       "display_name": "Bar-End Mirrors",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA231604 / TA231605",
-      "estimated_price_aud": 178,
-      "price_source_url": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
+      "estimated_price_aud": 443.1,
+      "price_source_url": "https://oem.jcsmotorcycles.com.au/partFinder/fiche/triumph/0/speed-400/handlebars-mirrors",
       "price_checked_date": "2026-12-15",
       "primary_function": "Round bar-end mirrors. Mounting at the bar ends puts them outside the rider's arms for a clear rearward view and keeps the cockpit low.",
       "specs": {
@@ -687,7 +689,9 @@
         "Right": "TA231605, Mirror RH",
         "Mounting": "Handlebar ends",
         "End cap": "TA151024",
-        "Price basis": "UK list 2 × £44.77 (pair) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
+        "Price basis": "Australian dealer list price (JCS Motorcycles OEM part finder), as indexed by web search on 2026-12-15. The page does not state whether GST is included.",
+        "Part number source": "https://www.bike-parts-triumph.com/diagram/18939-handlebars-mirrors?machine_id=158",
+        "AU list price": "2 × A$221.55 (pair)"
       },
       "explode_vector": [
         0,
@@ -707,8 +711,8 @@
       "display_name": "LED Headlight",
       "subsystem": "03_front_end_steering",
       "oem_part_number": "TA401015",
-      "estimated_price_aud": 456,
-      "price_source_url": "https://us.fowlersparts.co.uk/parts/6869133/speed-400/headlight",
+      "estimated_price_aud": 470.65,
+      "price_source_url": "https://oem.jcsmotorcycles.com.au/partFinder/fiche/triumph/0/speed-400/headlight",
       "price_checked_date": "2026-12-15",
       "primary_function": "Round LED headlight with a daytime running light signature. Provides dipped and main beam and is the bike's main forward lighting.",
       "specs": {
@@ -717,7 +721,9 @@
         "UK list price": "£191.58 ex VAT",
         "Type": "Round, full LED with DRL",
         "Holders LH / RH": "TA121021 / TA121022",
-        "Price basis": "UK list £191.58 ex VAT + 20% VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
+        "Price basis": "Australian dealer list price (JCS Motorcycles OEM part finder), as indexed by web search on 2026-12-15. The page does not state whether GST is included.",
+        "Part number source": "https://us.fowlersparts.co.uk/parts/6869133/speed-400/headlight",
+        "AU list price": "A$470.65"
       },
       "explode_vector": [
         0,
@@ -755,7 +761,8 @@
         "Layout": "Analogue speedometer + LCD",
         "LCD readouts": "Tachometer, gear, fuel, odometer/trip",
         "Catalog status": "Public fiche lists the instrument unit as dealer-order only, with no part number or price",
-        "Bracket": "TA402425"
+        "Bracket": "TA402425",
+        "Unconfirmed number": "Marketplace listings quote TA402404 for this unit; not confirmed in any OEM catalog, so the field stays TBD"
       },
       "explode_vector": [
         0,
@@ -954,8 +961,8 @@
       "display_name": "Front ABS Tone Ring",
       "subsystem": "04_wheels_brakes_rear",
       "oem_part_number": "TA131844",
-      "estimated_price_aud": 19,
-      "price_source_url": "https://www.bike-parts-triumph.com/diagram/18946-abs-system?machine_id=158",
+      "estimated_price_aud": 16.45,
+      "price_source_url": "https://oem.jcsmotorcycles.com.au/partFinder/fiche/triumph/0/scrambler-400-xc/abs-system",
       "price_checked_date": "2026-12-15",
       "primary_function": "Toothed ring on the front hub. A wheel-speed sensor mounted beside it counts the teeth to measure wheel speed for the ABS and traction control.",
       "specs": {
@@ -966,7 +973,9 @@
         "Signal": "Front wheel speed",
         "Front speed sensor": "TA403603 (£15.28)",
         "Rear tone ring": "TA131845 (£5.34)",
-        "Price basis": "UK list £9.53 inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
+        "Price basis": "Australian dealer list price (JCS Motorcycles OEM part finder), as indexed by web search on 2026-12-15. The page does not state whether GST is included.",
+        "Part number source": "https://www.bike-parts-triumph.com/diagram/18946-abs-system?machine_id=158",
+        "AU list price": "A$16.45 (same part number, listed on the Scrambler 400 XC ABS page)"
       },
       "explode_vector": [
         0.2,
@@ -1225,8 +1234,8 @@
       "display_name": "Fuel Tank",
       "subsystem": "05_bodywork_ergonomics",
       "oem_part_number": "52TA0403",
-      "estimated_price_aud": 1211,
-      "price_source_url": "https://www.bike-parts-triumph.com/diagram/18936-fuel-tank-pump?machine_id=158",
+      "estimated_price_aud": 1312.05,
+      "price_source_url": "https://oem.jcsmotorcycles.com.au/partFinder/fiche/triumph/0/speed-400/fuel-tank-pump",
       "price_checked_date": "2026-12-15",
       "primary_function": "13-litre sculpted steel fuel tank with knee cut-outs. Holds the fuel and the in-tank pump module, and is the bike's main painted surface.",
       "specs": {
@@ -1237,7 +1246,9 @@
         "Colour shown": "Carnival Red",
         "Other colours": "Phantom Black 52TA0401 (£534.53), Caspian Blue 52TA0402 (£610.27)",
         "Fuel pump": "TA171801 (£346.38)",
-        "Price basis": "UK list £610.27 (Carnival Red) inc. VAT × 1.985 (ECB reference rate, 2026-12-14). Converted estimate, not an Australian retail price."
+        "Price basis": "Australian dealer list price (JCS Motorcycles OEM part finder), as indexed by web search on 2026-12-15. The page does not state whether GST is included.",
+        "Part number source": "https://www.bike-parts-triumph.com/diagram/18936-fuel-tank-pump?machine_id=158",
+        "AU list price": "A$1,312.05 (Carnival Red; Phantom Black 52TA0401 is A$1,149.25)"
       },
       "explode_vector": [
         0,
