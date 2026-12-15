@@ -1,0 +1,20 @@
+# Speed 400 chassis pipeline
+
+This build follows [Astra v2.0 at dc4211e](https://github.com/Magpie231/speed400-encyclopedia/blob/dc4211e4781edfffd46825c56b0d4b2cf2f4ebc5/prompts/astra_asset_pipeline.md). Run from the repository root with the LFS references hydrated.
+
+Use Blender 5.2 with Cycles, NumPy and Pillow available to its Python interpreter, system Python 3 with NumPy, DejaVu Sans, Node 24, Three.js r180, draco3d 1.5.7, and the native Basis Universal 1.16.4 CLI with Zstandard support on PATH. The app can supply Three.js and draco3d through its normal Node dependency resolution. The bootstrap script verifies SHA-256 for the upstream WASM transcoder and the Khronos validator. Work files go into the ignored pipeline/dist directory.
+
+```sh
+bash pipeline/chassis.sh
+```
+
+1. Build the metric meshes in Blender and check for open edges and unchamfered right angles. Bolt meshes use shared data before assembly. Each final part is independently pickable.
+2. Pack UV islands with four pixels on each boundary. Bake AO, signed curvature and inward thickness. The smaller hardware islands receive 76% of the large-island density. No graphics from the decal sheet apply to this chassis.
+3. Encode one 4K atlas set with 13 mip levels. The GLB embeds the same KTX2 files provided separately in public/assets/textures. The finish map shares red and green between clearcoat weight/roughness and the anisotropy direction, with blue controlling anisotropy strength. Decoded maps feed the Cycles inspection. The node audit decodes Draco, checks counts, normals, tangents, UVs, volumes, pivots, and matching texture bytes. The Khronos web validator runs locally using a Node file-picker adapter.
+4. Generate the linear studio EXR and load it using showroom.mjs. The exported showroom(renderer, scene, camera) returns a controller with render(dt), resize(width, height), focus(part), and dispose(). Call focus(null) to disable depth of field. The finish(kind, normalMap) factory accepts red, black, fork, exhaust, header, casting, fin, lens, reflector, drl, glass, and lcd. Use UV.y from the exhaust port outward. Supply actual lamp and instrument meshes from their respective modules.
+5. Generate the rig after compilation. Load the model with Three.js GLTFLoader configured with DRACOLoader and KTX2Loader. Pass its scene, the parts catalog and the rig JSON to inspection(scene, root, catalog, rig, demo). Use select(id, isolate), explode(boolean), suspension(0..1), keyOn(), spin(metersPerSecond), update(deltaSeconds), and dispose(). Call update before rendering. Pass pivoted demo references for forks, shock, needle, drl and lcd materials, wheels with node and radius, chainMap and chainPeriod as available. The rig references vertex order, so regenerate it after mesh changes.
+6. Render the audited surfaces under the studio EXR. The 35% overlay registers to wheel centers at x=425 and 1088 and ground at y=765. Inspect all six panels before signing off. The temporary plinth supports the isolated display and is excluded from the asset.
+
+For a validation-only run after bootstrap, use `node pipeline/audit.cjs`. The automated animation test consumes the decoded buffers written by the audit. Rerun the full build after changing geometry or maps.
+
+The loader test uses the Three.js decoder workers under Node, checks every material texture and mip chain, and exercises EXR loading and controller setup without a canvas. The inspection regression uses a small catalog fixture to test the interaction link when the full catalog is unavailable. It also checks suspension travel, key-on timing, wheel rotation, chain scrolling and return from exploded view.
