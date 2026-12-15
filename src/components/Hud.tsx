@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { bindAudio } from '../app/audio/bindAudio';
 import { downloadSnapshot } from '../app/snapshot';
 import { SUBSYSTEMS, SUBSYSTEM_LABEL, getPart } from '../store/catalog';
 import { useShowroom, type AssetSource } from '../store/useShowroom';
@@ -112,6 +113,8 @@ export function Hud() {
   const assetSource = useShowroom((state) => state.assetSource);
   const badge = SOURCE_BADGE[assetSource];
 
+  useEffect(() => bindAudio(), []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const store = useShowroom.getState();
@@ -138,6 +141,7 @@ export function Hud() {
         if (store.photoMode) store.setPhotoMode(false);
         store.toggleMap();
       } else if (key === 'p') store.setPhotoMode(!store.photoMode);
+      else if (key === 's') store.toggleMute();
       else if (store.tour && !field && key === 'arrowright') store.stepTour(1);
       else if (store.tour && !field && key === 'arrowleft') store.stepTour(-1);
       else return;

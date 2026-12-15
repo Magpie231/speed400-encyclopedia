@@ -689,6 +689,28 @@ button {
   font: 10px var(--mono);
 }
 
+/* ------------------------------------------------------------------ sound */
+.audio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.audio input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.audio .pill[aria-pressed='true'] {
+  color: var(--ink-3);
+}
+
+.drawer .field .toolbar__row {
+  margin-top: 8px;
+}
+
 /* ---------------------------------------------------------- service notes */
 .wear {
   margin-left: 8px;

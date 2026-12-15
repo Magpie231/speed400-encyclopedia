@@ -36,6 +36,11 @@ interface ShowroomState {
   mapOpen: boolean;
   /** Photo mode: every HUD panel hidden, no selection accents. */
   photoMode: boolean;
+  /** Sound: mute and master volume (0..1) are remembered between visits. */
+  audioMuted: boolean;
+  audioVolume: number;
+  /** The engine idle loop is playing. */
+  engineIdle: boolean;
 
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
@@ -49,6 +54,9 @@ interface ShowroomState {
   endTour: () => void;
   toggleDemo: (key: DemoKey) => void;
   toggleMap: () => void;
+  toggleMute: () => void;
+  setVolume: (volume: number) => void;
+  setEngineIdle: (on: boolean) => void;
   setPhotoMode: (on: boolean) => void;
   setDemoReady: (key: DemoKey, ready: boolean) => void;
   toggleSubsystem: (subsystem: Subsystem) => void;
@@ -71,6 +79,26 @@ function initialFromUrl(): Pick<ShowroomState, 'selectedId' | 'viewMode' | 'expl
   };
 }
 
+const AUDIO_KEY = 'speed400.audio';
+
+function storedAudio(): Pick<ShowroomState, 'audioMuted' | 'audioVolume'> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) ?? '{}') as { muted?: unknown; volume?: unknown };
+    const volume = typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 0.8;
+    return { audioMuted: saved.muted === true, audioVolume: volume };
+  } catch {
+    return { audioMuted: false, audioVolume: 0.8 };
+  }
+}
+
+function storeAudio(muted: boolean, volume: number): void {
+  try {
+    localStorage.setItem(AUDIO_KEY, JSON.stringify({ muted, volume }));
+  } catch {
+    // Storage can be unavailable (private browsing); the setting then lasts for this visit only.
+  }
+}
+
 export const useShowroom = create<ShowroomState>((set, get) => ({
   hoveredId: null,
   ...initialFromUrl(),
@@ -85,6 +113,8 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
   demoReady: NO_DEMOS,
   mapOpen: false,
   photoMode: false,
+  ...storedAudio(),
+  engineIdle: false,
 
   select: (id) => {
     const part = getPart(id);
@@ -142,6 +172,19 @@ export const useShowroom = create<ShowroomState>((set, get) => ({
     set({ tour: null, tourRestore: null, ...(tourRestore ?? {}), focusNonce: focusNonce + 1 });
   },
 
+  toggleMute: () => {
+    const audioMuted = !get().audioMuted;
+    storeAudio(audioMuted, get().audioVolume);
+    set({ audioMuted });
+  },
+  setVolume: (volume) => {
+    const audioVolume = Math.min(Math.max(Number.isFinite(volume) ? volume : 0, 0), 1);
+    // Moving the slider off zero is a clear request for sound.
+    const audioMuted = audioVolume === 0 ? get().audioMuted : false;
+    storeAudio(audioMuted, audioVolume);
+    set({ audioVolume, audioMuted });
+  },
+  setEngineIdle: (engineIdle) => set({ engineIdle }),
   toggleMap: () => set({ mapOpen: !get().mapOpen, focusNonce: get().focusNonce + 1 }),
   setPhotoMode: (photoMode) => set({ photoMode, focusNonce: get().focusNonce + 1 }),
   toggleDemo: (key) => set({ demos: { ...get().demos, [key]: !get().demos[key] } }),
