@@ -2,7 +2,7 @@
 
 This build follows [Astra v2.0 at dc4211e](https://github.com/Magpie231/speed400-encyclopedia/blob/dc4211e4781edfffd46825c56b0d4b2cf2f4ebc5/prompts/astra_asset_pipeline.md). Run from the repository root with the LFS references hydrated.
 
-Use Blender 5.2 with Cycles, NumPy and Pillow available to its Python interpreter, system Python 3 with NumPy, DejaVu Sans, Node 24, Three.js r180, draco3d 1.5.7, and the native Basis Universal 1.16.4 CLI with Zstandard support on PATH. The app can supply Three.js and draco3d through its normal Node dependency resolution. The bootstrap script verifies SHA-256 for the upstream WASM transcoder and the Khronos validator. Work files go into the ignored pipeline/dist directory.
+Use Blender 5.2 with Cycles, NumPy and Pillow available to its Python interpreter, system Python 3 with NumPy, DejaVu Sans, Node 24, Three.js r180 or r187, draco3d 1.5.7, and the native Basis Universal 1.16.4 CLI with Zstandard support on PATH. The app can supply Three.js and draco3d through its normal Node dependency resolution. The bootstrap script verifies SHA-256 for the upstream WASM transcoder and the Khronos validator. Work files go into the ignored pipeline/dist directory.
 
 ```sh
 bash pipeline/chassis.sh
@@ -18,3 +18,18 @@ bash pipeline/chassis.sh
 For a validation-only run after bootstrap, use `node pipeline/audit.cjs`. The automated animation test consumes the decoded buffers written by the audit. Rerun the full build after changing geometry or maps.
 
 The loader test uses the Three.js decoder workers under Node, checks every material texture and mip chain, and exercises EXR loading and controller setup without a canvas. The inspection regression uses a small catalog fixture to test the interaction link when the full catalog is unavailable. It also checks suspension travel, key-on timing, wheel rotation, chain scrolling and return from exploded view.
+
+## Viewer integration
+
+The viewer shell's `BikeAssets` and `StudioRig` already probe the chassis GLB and studio EXR at their exported paths. The driver in `src/shaders/fx/viewerDriver.mjs` implements the `PartVisualDriver` interface from the viewer branch. Register it once before the viewer's first parts scan in the app entry point.
+
+```ts
+import { setPartVisualDriver } from './partVisuals'
+import { createViewerDriver } from '../shaders/fx/viewerDriver.mjs'
+
+setPartVisualDriver(createViewerDriver())
+```
+
+The driver uses the viewer's existing per-part clones, interpolated accents, glow and ghost values. Keep `PartsRig` as the sole owner of viewer transforms. The standalone `inspection` controller owns its own transforms and materials and should be used on a separate scene. Its `suspension` input sets a fraction of 130 mm vertical travel at the rear axle.
+
+The loader regression automatically reads `data/parts_catalog.json` when present. To test a catalog from a separate checkout, set `PARTS_CATALOG` to its path before running `node pipeline/test_loaders.mjs`. It checks all three IDs, catalog offsets, local interaction counts, driver restoration, and the rear axle at rest, quarter, half and full travel.

@@ -12,7 +12,7 @@ The swingarm rotates around its transverse bearing axis per Astra v2.0. Each nod
 
 ## Verification
 
-- [Khronos validator report](01_chassis_frame_validation.json) records zero errors. All eight warnings concern unsupported KTX2 image recognition. Independent Draco and Basis decoders and Three.js r180 loaded all three meshes and all four 13-level mip chains.
+- [Khronos validator report](01_chassis_frame_validation.json) records zero errors. All eight warnings concern unsupported KTX2 image recognition. Independent Draco and Basis decoders and Three.js r180 and r187 loaded all three meshes and all four 13-level mip chains.
 - Source and decoded edge checks found no un-beveled right angles. The decoded geometry has no degenerate triangles. All nodes have identity rotation and unit scale.
 - The 277 larger UV islands measure at least 2,102 px/m. Small hardware and bevel islands use reduced density. The normal-map round trip measured 0.90 RMS on an 8-bit channel scale.
 - [Six-pass contact sheet](01_chassis_frame_contact_sheet.png) uses the decoded geometry, KTX2 surfaces and studio EXR. The 35% profile registration uses the right-side wheel centers and ground line. Both beauty views use a temporary plinth under the isolated chassis.
@@ -21,7 +21,7 @@ The swingarm rotates around its transverse bearing axis per Astra v2.0. Each nod
 
 Use [showroom and finish](../src/shaders/showroom.mjs) for the AgX studio, physical finishes, GTAO, bloom, focus and dithering. Connect [inspection](../src/shaders/fx/inspection.mjs) to the [vertex rig](../public/assets/models/01_chassis_frame.rig.json) for selection, neighboring parts, ghosting, fastener release, exploded view and swingarm travel. The key-on, fork, wheel, chain and shock hooks require their respective modules. [Build instructions](../pipeline/README.md) include the controller API.
 
-The checkout has the catalog schema only. Interaction links were tested with a fixture, and the demo hooks with stand-in transforms. No full motorcycle or in-app HDR display test was possible in this branch.
+Tested against the catalog from `feat/fable-viewer-shell` at `a2459ff` and its Three.js r187 dependency. The three catalog IDs, interaction counts and exploded offsets match. The swingarm now produces 130 mm of vertical travel at the rear axle. The [viewer driver](../src/shaders/fx/viewerDriver.mjs) type-checks against the viewer’s `PartVisualDriver` interface. Its shader compiled and linked under Mesa with Three.js r180 and r187. Registration remains in the viewer owner's scope. Other modules' demo hooks used stand-in transforms. The complete motorcycle and in-app HDR output were not visually tested.
 
 ## Visual review
 

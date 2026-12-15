@@ -3,6 +3,12 @@ import * as T from 'three'
 const zero = new T.Vector3()
 const unitX = new T.Vector3(1, 0, 0)
 const unitY = new T.Vector3(0, 1, 0)
+// Rear contact geometry relative to the GLB's transverse bearing axis, metres.
+const axleRise = 0.3059 - 0.387
+const axleReach = 0.6885 - 0.202
+const armLength = Math.hypot(axleRise, axleReach)
+const restAngle = Math.asin(axleRise / armLength)
+const travelAngle = (fraction) => Math.asin((axleRise + fraction * 0.13) / armLength) - restAngle
 const delta = {
   PART_FRAME_PERIMETER_MAIN: [0, 0.08, 0.24],
   PART_FRAME_SUBFRAME_REAR: [0, 0.26, -0.28],
@@ -15,7 +21,10 @@ const center = (o) => new T.Box3().setFromObject(o).getCenter(new T.Vector3())
 function surface(mesh, rig) {
   const original = mesh.material,
     geometry = mesh.geometry
-  const mat = (mesh.material = original.clone())
+  const mat = original.clone()
+  mat.onBeforeCompile = original.onBeforeCompile
+  mat.customProgramCacheKey = () => original.customProgramCacheKey()
+  mesh.material = mat
   const release = new Float32Array(geometry.attributes.position.count)
   if (rig) {
     if (release.length !== rig.vertices) throw Error('Stale chassis rig for ' + mesh.name)
@@ -24,35 +33,52 @@ function surface(mesh, rig) {
   geometry.setAttribute('releaseX', new T.BufferAttribute(release, 1))
   geometry.computeBoundingBox()
   const { min, max } = geometry.boundingBox
+  const u = patchSurface(mat, true)
+  u.span.value.set(min.z, Math.max(0.001, max.z - min.z))
+  return {
+    u,
+    dispose() {
+      mesh.material = original
+      geometry.deleteAttribute('releaseX')
+      mat.dispose()
+    },
+  }
+}
+
+// Share the same shader patch between standalone inspection and the viewer driver.
+export function patchSurface(mat, releaseHardware = false) {
+  const previous = mat.onBeforeCompile
+  const cacheKey = mat.customProgramCacheKey()
   const u = {
+    scanColor: uniform(new T.Color().setRGB(0.18, 0.72, 1)),
     sweep: uniform(1),
     rim: uniform(0),
     nearby: uniform(0),
     ghost: uniform(0),
     lift: uniform(0),
-    span: uniform(new T.Vector2(min.z, Math.max(0.001, max.z - min.z))),
+    span: uniform(new T.Vector2(0, 1)),
     clock: uniform(0),
   }
   // Alpha hashing keeps an opaque depth buffer for intersecting ghosts.
   mat.alphaHash = true
-  mat.transparent = false
-  mat.depthWrite = true
-  mat.customProgramCacheKey = () => original.customProgramCacheKey() + '-inspection'
+  mat.customProgramCacheKey = () => cacheKey + (releaseHardware ? '-inspection-rig' : '-inspection')
   mat.onBeforeCompile = (s, r) => {
-    original.onBeforeCompile(s, r)
+    previous.call(mat, s, r)
     Object.assign(s.uniforms, u)
     s.vertexShader =
-      'attribute float releaseX; uniform float lift; varying float planeZ;\n' +
+      (releaseHardware ? 'attribute float releaseX; uniform float lift;' : '') +
+      'varying float planeZ;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        transformed.x += releaseX*lift;
+        ${releaseHardware ? 'transformed.x += releaseX*lift;' : ''}
         planeZ=position.z;`,
       )
     s.fragmentShader =
       `varying float planeZ;
       uniform float rim,nearby,ghost,clock,sweep;
       uniform vec2 span;
+      uniform vec3 scanColor;
       ` +
       s.fragmentShader
         .replace(
@@ -68,19 +94,13 @@ function surface(mesh, rig) {
         float stripe=exp(-pow(abs((planeZ-span.x)/span.y-(1.4*sweep-.2))*24.,2.));
         float luminance=dot(outgoingLight,vec3(.2126,.7152,.0722));
         outgoingLight=mix(outgoingLight,vec3(.33,.57,.76)*(.27+luminance+edge),ghost);
-        outgoingLight+=vec3(.18,.72,1.)*rim*(edge*(1.35+.09*sin(clock*4.))+stripe*.86);
+        outgoingLight+=scanColor*rim*(edge*(1.35+.09*sin(clock*4.))+stripe*.86);
         outgoingLight+=vec3(1.,.43,.1)*nearby*edge*.8;
         #include <opaque_fragment>`,
         )
   }
-  return {
-    u,
-    dispose() {
-      mesh.material = original
-      geometry.deleteAttribute('releaseX')
-      mat.dispose()
-    },
-  }
+  mat.needsUpdate = true
+  return u
 }
 
 function ribbon(scene, a, b) {
@@ -206,7 +226,7 @@ export function inspection(scene, root, catalog, rig, demo = {}) {
         if (mesh.name === 'PART_CHASSIS_SWINGARM_ALU')
           mesh.quaternion
             .copy(p.rest)
-            .multiply(new T.Quaternion().setFromAxisAngle(unitX, compression * 0.19))
+            .multiply(new T.Quaternion().setFromAxisAngle(unitX, travelAngle(compression)))
       }
       for (const link of links) link.update(time)
       const rake = (24.6 * Math.PI) / 180

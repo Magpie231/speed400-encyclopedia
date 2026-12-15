@@ -7,6 +7,7 @@ import { resolveObjectURL } from 'node:buffer'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { showroom } from '../src/shaders/showroom.mjs'
+import { createViewerDriver } from '../src/shaders/fx/viewerDriver.mjs'
 import { inspection } from '../src/shaders/fx/inspection.mjs'
 // Node adapter for the unmodified Three.js decoder workers and local library assets.
 global.self = global
@@ -85,10 +86,71 @@ try {
     }
   }
   const rig = JSON.parse(fs.readFileSync('public/assets/models/01_chassis_frame.rig.json'))
-  const fx = inspection(scene, scene, null, rig)
-  fx.suspension(1)
-  fx.update(1 / 60)
+  const path = process.env.PARTS_CATALOG ?? 'data/parts_catalog.json'
+  const catalog =
+    process.env.PARTS_CATALOG || fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : null
+  const parts = catalog?.parts.filter((p) => p.subsystem === '01_chassis_frame')
+  const home = new Map(scene.children.map((m) => [m.name, m.position.clone()]))
+  const fx = inspection(scene, scene, catalog, rig)
+  const arm = scene.getObjectByName('PART_CHASSIS_SWINGARM_ALU')
+  const rearAxle = new T.Vector3(0, 0.3059, -0.6885)
+  const local = arm.worldToLocal(rearAxle.clone())
+  for (const fraction of [0.25, 0.5, 1, 0]) {
+    fx.suspension(fraction)
+    fx.update(1 / 60)
+    const axle = arm.localToWorld(local.clone())
+    assert(Math.abs(axle.y - rearAxle.y - fraction * 0.13) < 1e-7)
+  }
+  assert(arm.rotation.x === 0)
+  if (parts) {
+    assert.deepEqual(parts.map((p) => p.id).sort(), [...home.keys()].sort())
+    for (const part of parts) {
+      fx.select(part.id, true)
+      fx.update(1 / 60)
+      const expected = part.interacts_with.filter((n) => home.has(n.target_id))
+      assert.equal(scene.children.filter((c) => c.name === 'Interaction path').length, expected.length)
+    }
+    fx.select(null)
+    fx.explode(true)
+    for (let i = 0; i < 180; i++) fx.update(1 / 60)
+    for (const { id, explode_vector } of parts) {
+      const actual = scene.getObjectByName(id).position.clone().sub(home.get(id))
+      assert(actual.distanceTo(new T.Vector3(...explode_vector)) < 1e-6)
+    }
+    console.log('Catalog part IDs, interaction counts and explode offsets passed')
+  }
   fx.dispose()
+  for (const mesh of scene.children) assert(mesh.position.equals(home.get(mesh.name)))
+  // Reproduce the viewer's material cloning and PartVisualDriver lifecycle.
+  let seconds = 0
+  const driver = createViewerDriver(() => seconds)
+  const mat = arm.material.clone()
+  const saved = [mat.onBeforeCompile, mat.onBeforeRender, mat.customProgramCacheKey, mat.alphaHash]
+  const rec = driver.capture(mat)
+  assert.equal(driver.capture(mat), rec)
+  const shader = { ...T.ShaderLib.physical, uniforms: {} }
+  mat.onBeforeCompile(shader)
+  mat.onBeforeRender(null, scene, null, arm.geometry, arm)
+  assert(!shader.vertexShader.includes('releaseX'))
+  const accent = new T.Color('#ffb24a')
+  driver.apply(rec, 0.6, 0, accent)
+  assert.equal(shader.uniforms.sweep.value, 0)
+  seconds = 0.35
+  driver.apply(rec, 0.8, 0.25, accent)
+  assert.equal(shader.uniforms.sweep.value, 0.5)
+  assert.equal(shader.uniforms.ghost.value, 0.25)
+  assert.equal(shader.uniforms.rim.value, 0.8)
+  assert(shader.uniforms.scanColor.value.equals(accent))
+  seconds = 0.8
+  driver.apply(rec, 0, 1, accent)
+  assert.equal(shader.uniforms.sweep.value, 1)
+  assert(mat.alphaHash && mat.depthWrite && mat.map === arm.material.map)
+  driver.restore(rec)
+  assert.deepEqual(
+    [mat.onBeforeCompile, mat.onBeforeRender, mat.customProgramCacheKey, mat.alphaHash],
+    saved,
+  )
+  mat.dispose()
   console.log('GLTFLoader, Draco, KTX2, and rig passed')
 } finally {
   draco.dispose()
