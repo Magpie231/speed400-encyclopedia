@@ -2,6 +2,9 @@ import * as T from 'three'
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { Pass } from 'three/addons/postprocessing/Pass.js'
+import { CopyShader } from 'three/addons/shaders/CopyShader.js'
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
@@ -116,6 +119,8 @@ function cyclorama() {
     varying vec2 floorPos;
     varying vec4 vUv;
     uniform sampler2D tDiffuse;
+    uniform vec2 frontPatch,rearPatch;
+    uniform vec3 horizon;
     void main(){
       vec2 p=floorPos;
       float d=length(p*vec2(1.25,.78));
@@ -127,10 +132,11 @@ function cyclorama() {
         reflection+=texture2D(tDiffuse,vUv.xy/vUv.w+offset).rgb/13.;
       }
       vec3 floorRGB=vec3(.046,.052,.064)*(.22+.78*exp(-d*d*.37)+.048*(noise-.5));
-      vec2 tire=vec2(p.x,abs(p.y)-.6885);
-      float shade=exp(-dot(tire*tire,vec2(185.,88.)));
+      vec2 front=p-frontPatch, rear=p-rearPatch;
+      vec2 falloff=vec2(185.,88.);
+      float shade=exp(-min(dot(front*front,falloff),dot(rear*rear,falloff)));
       floorRGB+=reflection*.092*exp(-d*d*.7);
-      gl_FragColor=vec4(floorRGB*(1.-.87*shade),1.);
+      gl_FragColor=vec4(mix(floorRGB*(1.-.87*shade),horizon,smoothstep(2.6,8.,d)),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
@@ -138,6 +144,11 @@ function cyclorama() {
     textureWidth: 1024,
     textureHeight: 1024,
     shader,
+  })
+  Object.assign(floor.material.uniforms, {
+    frontPatch: { value: new T.Vector2(0, -0.6885) },
+    rearPatch: { value: new T.Vector2(0, 0.6885) },
+    horizon: { value: new T.Color(0x151922) },
   })
   floor.name = 'Studio floor'
   floor.rotation.x = -Math.PI / 2
@@ -175,6 +186,66 @@ function ditherPass() {
   return pass
 }
 
+// Only the scene needs multisample coverage. Resolve it once to HDR before
+// post-processing, keeping both full-size composer buffers single-sampled.
+function scenePass(renderer, scene, camera) {
+  const gl = renderer.getContext?.()
+  let samples = 0
+  if (gl?.getInternalformatParameter) {
+    const supported = (format) => gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES)
+    const color = supported(gl.RGBA16F)
+    const depth = supported(gl.DEPTH24_STENCIL8)
+    samples = [4, 2].find((n) => color.includes(n) && depth.includes(n)) ?? 0
+  }
+  const target = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    samples,
+    stencilBuffer: true,
+    resolveDepthBuffer: false,
+    resolveStencilBuffer: false,
+  })
+  const copy = new ShaderPass(CopyShader)
+  copy.material.depthTest = false
+  copy.material.depthWrite = false
+  copy.material.blending = T.NoBlending
+  const beauty = new RenderPass(scene, camera)
+  const pass = new Pass()
+  pass.needsSwap = false
+  pass.setSize = (w, h) => target.setSize(w, h)
+  pass.render = (renderer, write, read, dt) => {
+    beauty.render(renderer, write, target, dt)
+    copy.render(renderer, read, target, dt)
+  }
+  pass.dispose = () => {
+    target.dispose()
+    copy.dispose()
+    beauty.dispose()
+  }
+  return { pass, samples }
+}
+
+// GTAO and Bokeh replace all materials during their depth prepasses. Exclude
+// blueprint overlays so they cannot shade or defocus the part underneath.
+function solidPass(scene, pass) {
+  const draw = pass.render.bind(pass)
+  const hidden = []
+  pass.render = (...args) => {
+    scene.traverseVisible((obj) => {
+      if (obj.material?.stencilFunc === T.NotEqualStencilFunc && obj.material.stencilWrite) {
+        hidden.push(obj)
+        obj.visible = false
+      }
+    })
+    try {
+      draw(...args)
+    } finally {
+      for (const obj of hidden) obj.visible = true
+      hidden.length = 0
+    }
+  }
+  return pass
+}
+
 export async function showroom(renderer, scene, camera, url = '/assets/hdri/studio_showroom_4k.exr') {
   const front =
     typeof window !== 'undefined' && renderer.domElement
@@ -190,34 +261,46 @@ export async function showroom(renderer, scene, camera, url = '/assets/hdri/stud
   scene.add(floor)
   const size = renderer.getSize(new T.Vector2())
   const composer = new EffectComposer(renderer)
+  const { pass, samples } = scenePass(renderer, scene, camera)
   const ao = new GTAOPass(scene, camera, size.x, size.y)
   ao.updateGtaoMaterial({ radius: 0.045, thickness: 0.008 })
   const dof = new BokehPass(scene, camera, { focus: 1.6, aperture: 0.0012, maxblur: 0.004 })
   dof.enabled = false
   const dither = ditherPass()
-  for (const pass of [
-    new RenderPass(scene, camera),
-    ao,
-    dof,
-    new UnrealBloomPass(size, 0.18, 0.35, 1.12),
+  for (const stage of [
+    pass,
+    solidPass(scene, ao),
+    solidPass(scene, dof),
+    new UnrealBloomPass(size, 0.065, 0.22, 1.4),
+    ...(!samples && typeof Image !== 'undefined' ? [new SMAAPass()] : []),
     new OutputPass(),
     dither,
   ])
-    composer.addPass(pass)
+    composer.addPass(stage)
   const sphere = new T.Sphere(),
     eye = new T.Vector3()
+  const patch = new T.Vector3()
+  function contact(id, uniform) {
+    const tire = scene.getObjectByName(id)
+    if (!tire) return
+    floor.worldToLocal(tire.getWorldPosition(patch))
+    floor.material.uniforms[uniform].value.set(patch.x, patch.y)
+  }
   let target = null
   return {
+    samples,
     focus(part) {
       target = part
-      dof.enabled = !!part
     },
     resize(w, h) {
       composer.setSize(w, h)
     },
-    render(dt) {
-      front?.update(dt)
-      if (target) {
+    render(dt, speed) {
+      front?.update(dt, speed)
+      contact('PART_TIRE_FRONT_METZELER', 'frontPatch')
+      contact('PART_TIRE_REAR_METZELER', 'rearPatch')
+      dof.enabled = !!target && !front?.isolated
+      if (dof.enabled) {
         new T.Box3().setFromObject(target).getBoundingSphere(sphere)
         const f = dof.uniforms.focus
         f.value = T.MathUtils.damp(

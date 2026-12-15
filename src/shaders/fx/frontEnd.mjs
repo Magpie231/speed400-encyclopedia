@@ -56,7 +56,11 @@ export function frontEnd(find, warmup) {
 }
 
 // Called after PartsRig has reset and posed the catalog roots for this frame.
-export function viewerFront({ partRegistry, explodeState }, { useShowroom }, { suspensionState }) {
+export function viewerFront(
+  { partRegistry, explodeState },
+  { useShowroom },
+  { suspensionState, drivetrainState },
+) {
   let gear,
     previousDrive,
     distance = 0
@@ -66,7 +70,7 @@ export function viewerFront({ partRegistry, explodeState }, { useShowroom }, { s
   const shift = new T.Vector3()
   const find = (id) => partRegistry.get(id)?.object
   return {
-    update(dt) {
+    update(dt, speed) {
       const current = find('PART_INSTRUMENTS_SPEEDO_LCD')
       const state = useShowroom.getState()
       if (current !== previous || (!rig && partRegistry.get('PART_INSTRUMENTS_SPEEDO_LCD')?.compiled)) {
@@ -86,7 +90,13 @@ export function viewerFront({ partRegistry, explodeState }, { useShowroom }, { s
         distance = 0
       }
       if (gear) {
-        if (state.demos.drivetrain) distance += Math.min(dt, 0.1) * 0.85
+        // A supplied multiplier owns this step, including coast after switch-off.
+        // Otherwise use the viewer's audio clock, or the original binary toggle.
+        if (speed === undefined && drivetrainState) distance = drivetrainState.distance
+        else {
+          const factor = speed ?? (state.demos.drivetrain ? 1 : 0)
+          if (Number.isFinite(factor)) distance += Math.min(dt, 0.1) * 0.85 * factor
+        }
         drive.object.position
           .copy(drive.basePosition)
           .addScaledVector(drive.explodeLocal, explodeState.amount)

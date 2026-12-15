@@ -77,3 +77,26 @@ Run `bash pipeline/bodywork.sh` with the reference plates and modules 01–04 hy
 4. The AgX studio uses the shared softbox EXR. The finish map masks the tank clearcoat and its roughness in red and green. The inspection shader filters the underlying flake normals by pixel footprint and adds a separate ripple to the clearcoat.
 5. With the five modules loaded, use the existing Ignition Key-On and Suspension Travel controls. The tail guide warms up over 220 ms. The fender moves with the fork sliders. Standalone callers use `keyOn()`, `keyOff()`, `suspension(0..1)` and `update(seconds)`. Rebuild the rig whenever the Draco vertex order changes.
 6. The Cycles check repeats the fit tests on decoded geometry and renders all 33 catalog parts together. Inspect the two assembled views, the right-side overlay, the tank close-up and the two isolated diagnostics. See [bodywork QA](../qa/05_bodywork_ergonomics_summary.md) for measurements and test coverage.
+
+## Final showroom and interaction QA
+
+The viewer registers `createViewerDriver()` before the first parts scan. Its `connect(partRegistry, explodeState, loadRig)` hook runs after the mechanical pose through `connectFrontEnd()`. The hook loads one rig per compiled module, binds signed release ranges to the decoded geometries and tracks the selected part's outgoing catalog edges. Dispose the connection on unmount. The existing viewer bridge handles both setup and cleanup.
+
+- Use `update(deltaSeconds, speed)` on the front-end connection or `render(deltaSeconds, speed)` on the showroom. A multiplier of 1 advances the tire at 0.85 m/s, 0.5 halves the speed and 0 holds the current phase. An explicit multiplier also works during coast-down with the switch off. Without a multiplier the bridge follows the app's integrated drivetrain distance. Callers without a shared clock retain the original toggle behavior.
+- The current app also calls `poseRunningGear` after the shader driver. Both read the same distance. When migrating to a custom multiplier, use one pose writer so the later app callback cannot replace the requested phase.
+- The HDR scene pass requests 4× or 2× MSAA according to joint color and depth-stencil support. It resolves once before screen effects. Browsers without a matching sample count use SMAA before AgX output. The controller exposes the actual MSAA sample count as `samples`.
+- The showroom reserves stencil bit 0 for the selected part. A standalone inspection renderer needs a stencil attachment for the same per-sample exclusion. Transparent ghosts retain depth testing, skip depth writes and use Three.js back-to-front object sorting. The viewer suppresses depth of field during Isolate to preserve the blueprint contours.
+
+After hydrating all five GLBs, rig files and the studio EXR, use the app dependencies, the pipeline tools listed above, and a WebGL 2 Chromium build. The screenshot runner resolves `puppeteer-core` from `BROWSER_DEPS` or the project root. Set `CHROME_PATH` to your browser executable or install `@sparticuz/chromium` alongside Puppeteer. Set `CHROME_FLAGS` for platform-specific GPU options. Run from the repository root.
+
+```sh
+for module in 01_chassis_frame 02_powertrain_tr400 03_front_end_steering 04_wheels_brakes_rear 05_bodywork_ergonomics
+do
+  ACTIVE_MODULE="$module" node pipeline/audit.cjs || exit 1
+done
+node pipeline/test_inspection.mjs
+ACTIVE_MODULE=05_bodywork_ergonomics node pipeline/test_loaders.mjs
+node pipeline/verify_showroom.mjs
+```
+
+The runner starts a loopback Vite server and uses the app's own R3F snapshot bridge. It saves the source frames in `pipeline/dist/06/` and the [final sheet](../qa/06_showroom_final_contact_sheet.png) in `qa/`. Use `PREVIEW=1` for a smaller source resolution and a proof sheet in the work directory. Set `VIEWER_ROOT` only for a separate app checkout containing the same shaders. See the [verification notes](../qa/06_showroom_summary.md).
