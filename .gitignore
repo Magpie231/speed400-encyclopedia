@@ -1,6 +1,7 @@
 # Node / Vite
 node_modules/
 dist/
+release/
 .vite/
 *.local
 
