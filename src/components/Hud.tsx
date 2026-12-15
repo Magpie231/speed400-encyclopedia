@@ -64,24 +64,41 @@ function HoverTag() {
   );
 }
 
-/** The only thing on screen in photo mode: a small, dimmed control strip in the corner. */
-function PhotoBar() {
+const PILL_LINGER_MS = 1800;
+
+/** Photo mode's only control: a small pill that appears while the pointer moves, then fades again. */
+function PhotoPill() {
   const setPhotoMode = useShowroom((state) => state.setPhotoMode);
+  const [awake, setAwake] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const snapshot = async () => {
+  useEffect(() => {
+    let timer = 0;
+    const wake = () => {
+      setAwake(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setAwake(false), PILL_LINGER_MS);
+    };
+    window.addEventListener('pointermove', wake);
+    return () => {
+      window.removeEventListener('pointermove', wake);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const capture = async () => {
     if (!(await downloadSnapshot())) return;
     setSaved(true);
-    setTimeout(() => setSaved(false), 1600);
+    window.setTimeout(() => setSaved(false), 1600);
   };
 
   return (
-    <div className="photo-bar glass" role="toolbar" aria-label="Photo mode">
-      <button type="button" className="btn btn--primary" onClick={() => void snapshot()}>
-        {saved ? 'Saved' : 'Snapshot PNG'}
+    <div className="photo-pill" data-awake={awake || undefined} role="toolbar" aria-label="Photo mode">
+      <button type="button" onClick={() => void capture()}>
+        {saved ? 'Saved' : 'Capture PNG'}
       </button>
-      <button type="button" className="btn" title="Exit photo mode (P or Esc)" onClick={() => setPhotoMode(false)}>
-        Exit
+      <button type="button" onClick={() => setPhotoMode(false)}>
+        <kbd>Esc</kbd> / <kbd>P</kbd> exit
       </button>
     </div>
   );
@@ -130,16 +147,14 @@ export function Hud() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (photoMode) {
-    return (
-      <div className="hud hud--photo">
-        <PhotoBar />
-      </div>
-    );
-  }
-
   return (
-    <div className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}${mapOpen ? ' map-open' : ''}`}>
+    <div
+      className={`hud${hasSelection ? ' has-selection' : ''}${inTour ? ' in-tour' : ''}${mapOpen ? ' map-open' : ''}${
+        photoMode ? ' hud--photo' : ''
+      }`}
+    >
+      {/* All panels fade out together in photo mode; `inert` also takes them out of the tab order. */}
+      <div className="hud__chrome" inert={photoMode}>
       <header className="brand">
         <p className="eyebrow">3D Interactive Encyclopedia</p>
         <h1 className="brand__title">Triumph Speed 400</h1>
@@ -154,6 +169,8 @@ export function Hud() {
       <SystemsMap />
       <InspectionDrawer />
       <HoverTag />
+      </div>
+      {photoMode && <PhotoPill />}
     </div>
   );
 }

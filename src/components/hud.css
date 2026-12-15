@@ -635,27 +635,85 @@ button {
 }
 
 /* ------------------------------------------------------------- photo mode */
-.photo-bar {
+.hud > .hud__chrome {
   position: absolute;
-  left: var(--gap);
-  bottom: var(--gap);
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-  opacity: 0.3;
-  transition: opacity 0.2s;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
 }
 
-.photo-bar:hover,
-.photo-bar:focus-within {
+.hud__chrome > * {
+  pointer-events: auto;
+}
+
+.hud--photo .hud__chrome {
+  opacity: 0;
+}
+
+.photo-pill {
+  position: absolute;
+  left: 50%;
+  bottom: var(--gap);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--glass-strong);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease;
+}
+
+.photo-pill[data-awake],
+.photo-pill:hover,
+.photo-pill:focus-within {
   opacity: 1;
 }
 
-.specs__src {
-  display: block;
-  margin-top: 1px;
+.photo-pill button {
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.photo-pill button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+}
+
+.photo-pill kbd {
+  font: 10px var(--mono);
+}
+
+/* ---------------------------------------------------------- service notes */
+.wear {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 178, 74, 0.45);
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.service {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 12px;
+  margin: 8px 0 0;
+}
+
+.service dt {
   color: var(--ink-3);
-  font-size: 10.5px;
+}
+
+.service dd {
+  margin: 0;
+  color: var(--ink);
 }
 
 /* ----------------------------------------------------------------- search */
@@ -1021,5 +1079,10 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .drawer {
     animation: none;
+  }
+
+  .hud > .hud__chrome,
+  .photo-pill {
+    transition: none;
   }
 }

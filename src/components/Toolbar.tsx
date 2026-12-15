@@ -111,7 +111,7 @@ export function Toolbar() {
           Photo mode
         </button>
         <button type="button" className="pill" title="Save the 3D view as a PNG, without the panels" onClick={() => void downloadSnapshot()}>
-          Snapshot PNG
+          Capture PNG
         </button>
       </div>
 

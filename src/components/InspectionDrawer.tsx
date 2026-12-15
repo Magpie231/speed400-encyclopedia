@@ -90,6 +90,7 @@ export function InspectionDrawer() {
 
   if (!part) return null;
   const specs = Object.entries(part.specs);
+  const service = part.service_notes;
 
   return (
     <aside className="drawer glass" aria-label={`${part.display_name} details`} key={part.id}>
@@ -127,23 +128,40 @@ export function InspectionDrawer() {
           </section>
         )}
 
-        {part.service_notes && part.service_notes.length > 0 && (
+        {service && (
           <section className="field">
-            <h3 className="eyebrow">Service &amp; wear</h3>
-            <dl className="specs">
-              {part.service_notes.map((note) => (
-                <div key={note.topic} style={{ display: 'contents' }}>
-                  <dt>{note.topic}</dt>
-                  <dd>
-                    {note.value}
-                    <a className="specs__src" href={note.source_url} target="_blank" rel="noreferrer noopener">
-                      {note.source ?? hostOf(note.source_url)}
-                    </a>
-                  </dd>
-                </div>
-              ))}
+            <h3 className="eyebrow">
+              Service &amp; wear
+              {service.wear_item && <span className="wear">Wear item</span>}
+            </h3>
+            <dl className="service">
+              {service.interval && (
+                <>
+                  <dt>Interval</dt>
+                  <dd>{service.interval}</dd>
+                </>
+              )}
+              {service.spec && (
+                <>
+                  <dt>Spec</dt>
+                  <dd>{service.spec}</dd>
+                </>
+              )}
+              {service.notes && (
+                <>
+                  <dt>Notes</dt>
+                  <dd>{service.notes}</dd>
+                </>
+              )}
             </dl>
-            <p className="fine">Read from the owner's handbook on {part.service_notes[0].checked_date}. Check your own handbook before working on the bike.</p>
+            {service.source_url && (
+              <p className="fine">
+                <a href={service.source_url} target="_blank" rel="noreferrer noopener">
+                  {service.source ?? hostOf(service.source_url)}
+                </a>
+                {service.checked_date && ` · read ${service.checked_date}`}. Check your own handbook before working on the bike.
+              </p>
+            )}
           </section>
         )}
 

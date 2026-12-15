@@ -50,10 +50,30 @@ function decoders(): Plugin {
   };
 }
 
+const VENDOR_CHUNKS: [name: string, test: RegExp][] = [
+  ['three-core', /node_modules\/three\/build\/three\.core/],
+  ['three-renderer', /node_modules\/three\/build\//],
+  ['three-addons', /node_modules\/three\//],
+  ['react', /node_modules\/(react|react-dom|scheduler)\//],
+  ['r3f', /node_modules\/(@react-three\/|three-stdlib\/|@monogrid\/|fflate\/|zustand\/|its-fine\/|suspend-react\/|react-reconciler\/|use-sync-external-store\/)/],
+];
+
 export default defineConfig({
   plugins: [react(), decoders()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 1400,
+    rollupOptions: {
+      output: {
+        // Vendor code changes far less often than the app, so it is cached apart from it.
+        // Vite 8 bundles with Rolldown, where `codeSplitting.groups` is the supported form
+        // of Rollup's `manualChunks`. Each module goes to the highest-priority group that
+        // matches it; three's core and its WebGL renderer are separate files upstream and
+        // stay separate here, which keeps every chunk under the 500 kB advisory limit.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: VENDOR_CHUNKS.map(([name, test], index) => ({ name, test, priority: VENDOR_CHUNKS.length - index })),
+        },
+      },
+    },
   },
 });

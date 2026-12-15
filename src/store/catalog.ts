@@ -25,13 +25,16 @@ export interface PartInteraction {
   explanation: string;
 }
 
-export interface ServiceNote {
-  topic: string;
-  value: string;
-  /** Document and page the figure was read from. */
+export interface ServiceNotes {
+  interval?: string;
+  spec?: string;
+  /** True if the part, or a consumable it carries, wears out in normal use. */
+  wear_item: boolean;
+  notes?: string;
+  /** Document and pages the figures were read from. */
   source?: string;
-  source_url: string;
-  checked_date: string;
+  source_url?: string;
+  checked_date?: string;
 }
 
 export interface Part {
@@ -46,7 +49,7 @@ export interface Part {
   specs: Record<string, string>;
   explode_vector: [number, number, number];
   interacts_with: PartInteraction[];
-  service_notes?: ServiceNote[];
+  service_notes?: ServiceNotes;
 }
 
 interface Catalog {

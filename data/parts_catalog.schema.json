@@ -110,33 +110,36 @@
             }
           },
           "service_notes": {
-            "type": "array",
-            "description": "Optional maintenance and wear-item facts, each traceable to a public source.",
-            "items": {
-              "type": "object",
-              "required": [
-                "topic",
-                "value",
-                "source_url",
-                "checked_date"
-              ],
-              "properties": {
-                "topic": {
-                  "type": "string"
-                },
-                "value": {
-                  "type": "string"
-                },
-                "source": {
-                  "type": "string",
-                  "description": "Document and page the figure was read from."
-                },
-                "source_url": {
-                  "type": "string"
-                },
-                "checked_date": {
-                  "type": "string"
-                }
+            "type": "object",
+            "description": "Optional maintenance reference for the part. Every figure must be traceable to a public source.",
+            "required": [
+              "wear_item"
+            ],
+            "properties": {
+              "interval": {
+                "type": "string",
+                "description": "When the part is serviced or renewed."
+              },
+              "spec": {
+                "type": "string",
+                "description": "Service specification: sizes, pressures, grades, capacities, wear limits."
+              },
+              "wear_item": {
+                "type": "boolean",
+                "description": "True if the part, or a consumable it carries, wears out in normal use."
+              },
+              "notes": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "description": "Document and pages the figures were read from."
+              },
+              "source_url": {
+                "type": "string"
+              },
+              "checked_date": {
+                "type": "string"
               }
             }
           }
