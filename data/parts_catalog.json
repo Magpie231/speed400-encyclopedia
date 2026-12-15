@@ -1331,9 +1331,9 @@
         }
       ],
       "service_notes": {
-        "spec": "520 series X-ring chain, 104 links. Final drive 3.36:1 (43/15). Chain length over 20 links: 323.7 mm.",
+        "spec": "520 series X-ring chain, 104 links. Sprockets: 43-tooth rear, 15-tooth front. Chain length over 20 links: 323.7 mm.",
         "wear_item": true,
-        "notes": "Slack is measured as vertical movement midway between the sprockets, at the chain's tightest point, with the bike upright and unladen. Slack check/adjust, wear check and lubrication are scheduled service items. After adjusting, the handbook gives 11 Nm for the adjuster lock nuts and 98 Nm for the rear wheel spindle nut. The slack range in mm was not readable in the source.",
+        "notes": "Slack is measured as vertical movement midway between the sprockets, at the chain's tightest point, with the bike upright and unladen. Slack check/adjust, wear check and lubrication are scheduled service items. After adjusting, the handbook gives 11 Nm for the adjuster lock nuts and 98 Nm for the rear wheel spindle nut. The slack range in mm was not readable in the source. The handbook prints the final drive ratio as 3.36:1 (43/15); those tooth counts work out to about 2.87:1, so no ratio is given here.",
         "source": "Owner's Handbook 3850291-EN issue 1 (09.2023), pp. 176, 108, 109, 93",
         "source_url": "https://www.manualslib.com/manual/3443037/Triumph-Speed-400-2023.html?page=176",
         "checked_date": "2026-12-15"
