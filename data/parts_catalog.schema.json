@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Triumph Speed 400 Parts Catalog",
+  "type": "object",
+  "required": [
+    "vehicle",
+    "schema_version",
+    "parts"
+  ],
+  "properties": {
+    "vehicle": {
+      "type": "string",
+      "const": "Triumph Speed 400"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "subsystem",
+          "oem_part_number",
+          "estimated_price_aud",
+          "primary_function",
+          "specs",
+          "explode_vector",
+          "interacts_with"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^PART_[A-Z0-9_]+$"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "subsystem": {
+            "type": "string",
+            "enum": [
+              "01_chassis_frame",
+              "02_powertrain_tr400",
+              "03_front_end_steering",
+              "04_wheels_brakes_rear",
+              "05_bodywork_ergonomics"
+            ]
+          },
+          "oem_part_number": {
+            "type": "string"
+          },
+          "estimated_price_aud": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "price_source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "price_checked_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primary_function": {
+            "type": "string"
+          },
+          "specs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "explode_vector": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "interacts_with": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "target_id",
+                "relationship",
+                "explanation"
+              ],
+              "properties": {
+                "target_id": {
+                  "type": "string",
+                  "pattern": "^PART_[A-Z0-9_]+$"
+                },
+                "relationship": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

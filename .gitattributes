@@ -1,8 +1,9 @@
-# Large binary / 4K assets -> Git LFS
-*.glb    filter=lfs diff=lfs merge=lfs -text
-*.gltf   filter=lfs diff=lfs merge=lfs -text
-*.ktx2   filter=lfs diff=lfs merge=lfs -text
-*.hdr    filter=lfs diff=lfs merge=lfs -text
-*.exr    filter=lfs diff=lfs merge=lfs -text
+# Git LFS tracking for 3D assets, 4K textures, HDRIs, reference plates & QA sheets
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.gltf filter=lfs diff=lfs merge=lfs -text
+*.ktx2 filter=lfs diff=lfs merge=lfs -text
+*.hdr filter=lfs diff=lfs merge=lfs -text
+*.exr filter=lfs diff=lfs merge=lfs -text
 refs/*.png filter=lfs diff=lfs merge=lfs -text
-qa/*.png   filter=lfs diff=lfs merge=lfs -text
+refs/**/*.png filter=lfs diff=lfs merge=lfs -text
+qa/*.png filter=lfs diff=lfs merge=lfs -text

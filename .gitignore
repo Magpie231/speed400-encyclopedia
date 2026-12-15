@@ -2,30 +2,20 @@
 node_modules/
 dist/
 .vite/
-*.tsbuildinfo
-npm-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-.env
-.env.*
-!.env.example
+*.local
 
 # Python
 __pycache__/
 *.py[cod]
 .venv/
+venv/
 
 # Blender backups
 *.blend1
 *.blend2
 
-# OS / editor
+# OS / Editor
 .DS_Store
 Thumbs.db
-desktop.ini
-.directory
-*~
-*.swp
-*.swo
-.idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
