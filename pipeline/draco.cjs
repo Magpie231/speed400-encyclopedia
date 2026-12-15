@@ -1,7 +1,8 @@
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const draco = require('draco3d')
-const src = fs.readFileSync('pipeline/dist/source.glb')
+const { model: target, textures, work, powertrain } = require('./asset.cjs')
+const src = fs.readFileSync(work + 'source.glb')
 const end = 20 + src.readUInt32LE(12)
 const g = JSON.parse(src.subarray(20, end))
 const prior = g.bufferViews
@@ -80,7 +81,7 @@ async function compile() {
   g.images = names.map((name) => ({
     name,
     mimeType: 'image/ktx2',
-    bufferView: attach(fs.readFileSync('public/assets/textures/01_chassis_frame/' + name + '.ktx2')),
+    bufferView: attach(fs.readFileSync(textures + name + '.ktx2')),
   }))
   g.textures = names.map((name, source) => ({ name, extensions: { KHR_texture_basisu: { source } } }))
   g.materials = [
@@ -100,11 +101,23 @@ async function compile() {
       },
     },
   ]
+  if (powertrain) {
+    g.materials[0].name = 'TR400 • powder coat / machined fins / brushed stainless'
+    const ext = g.materials[0].extensions
+    ext.KHR_materials_clearcoat.clearcoatFactor = 0.12
+    g.extensionsUsed.push('KHR_materials_iridescence')
+    ext.KHR_materials_iridescence = {
+      iridescenceFactor: 1,
+      iridescenceIor: 1.4,
+      iridescenceTexture: { index: 3 },
+      iridescenceThicknessMaximum: 330,
+    }
+  }
   g.buffers = [{ byteLength: size }]
   const json = Buffer.from(JSON.stringify(g))
   const padded = Buffer.concat([json, Buffer.alloc(-json.length & 3, 32)])
   fs.writeFileSync(
-    'public/assets/models/01_chassis_frame.glb',
+    target,
     Buffer.concat([
       Buffer.from('glTF'),
       uint(2),

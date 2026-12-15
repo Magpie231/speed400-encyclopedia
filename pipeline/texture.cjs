@@ -3,7 +3,8 @@ const fs = require('node:fs')
 const assert = require('node:assert/strict')
 const name = process.argv[2],
   color = name === 'albedo'
-const target = 'public/assets/textures/01_chassis_frame/' + name + '.ktx2'
+const { work, textures } = require('./asset.cjs')
+const target = textures + name + '.ktx2'
 require('./dist/basis_encoder.cjs')().then((m) => {
   m.initializeBasis()
   const file = new m.KTX2File(new Uint8Array(fs.readFileSync(target)))
@@ -15,7 +16,7 @@ require('./dist/basis_encoder.cjs')().then((m) => {
   assert(file.startTranscoding())
   const rgba = new Uint8Array(4096 * 4096 * 4)
   assert(file.transcodeImage(rgba, 0, 0, 0, 13, 0, -1, -1))
-  fs.writeFileSync('pipeline/dist/' + name + '.rgba', rgba)
+  fs.writeFileSync(work + name + '.rgba', rgba)
   file.close()
   file.delete()
 })

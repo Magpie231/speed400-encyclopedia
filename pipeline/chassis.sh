@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+export ACTIVE_MODULE=01_chassis_frame
 export SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 cd "$(dirname "$0")/.."
 bash pipeline/bootstrap.sh

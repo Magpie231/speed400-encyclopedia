@@ -1,19 +1,19 @@
 """Stage 6. Reconstruct the audited Draco buffers and render with decoded KTX2 maps."""
 from pathlib import Path
-import json
+import sys
 import os
-import struct
 import bpy
-import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-D = ROOT/'pipeline/dist'
+sys.path.insert(0, str(ROOT/'pipeline'))
+from assembly import CHASSIS, ENGINE, DIST, fitment, read_glb
+module = os.getenv('ACTIVE_MODULE',CHASSIS)
+assert module in (CHASSIS,ENGINE)
+powertrain = module == ENGINE
+D = DIST/module if powertrain else DIST
 asset = ROOT/'public/assets'
-glb = (asset/'models/01_chassis_frame.glb').read_bytes()
-g = json.loads(glb[20:20+struct.unpack_from('<I',glb,12)[0]])
-assert not json.loads((D/'validation.json').read_text())['issues']['numErrors']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
@@ -45,54 +45,58 @@ def material(name):
     graph = mat.node_tree
     return mat,graph.nodes.new,graph.links.new,graph.nodes['Principled BSDF']
 
-pbr,new,link,bs = material('Decoded chassis')
-textures = {}
-for name in ('albedo','normal','orm','finish'):
-    tex = new('ShaderNodeTexImage')
-    tex.image = bpy.data.images.load(str(D/(name+'-decoded.png')))
-    if name!='albedo':
-        tex.image.colorspace_settings.name='Non-Color'
-    textures[name] = tex
-orm = new('ShaderNodeSeparateColor')
-link(textures['orm'].outputs[0],orm.inputs[0])
-mix = new('ShaderNodeMixRGB')
-mix.blend_type='MULTIPLY'
-mix.inputs[0].default_value=.7
-link(textures['albedo'].outputs[0],mix.inputs[1])
-link(orm.outputs[0],mix.inputs[2])
-link(mix.outputs[0],bs.inputs['Base Color'])
-link(orm.outputs[1],bs.inputs['Roughness'])
-link(orm.outputs[2],bs.inputs['Metallic'])
-nm = new('ShaderNodeNormalMap')
-link(textures['normal'].outputs[0],nm.inputs['Color'])
-link(nm.outputs[0],bs.inputs['Normal'])
-coat = new('ShaderNodeSeparateColor')
-link(textures['finish'].outputs[0],coat.inputs[0])
-for i,k in enumerate(['Coat Weight','Coat Roughness',next(s.name for s in bs.inputs if s.name.startswith('Anisotropic'))]):
-    link(coat.outputs[i],bs.inputs[k])
+def decoded(label,work):
+    pbr,new,link,bs = material('Decoded '+label)
+    textures = {}
+    for name in ('albedo','normal','orm','finish'):
+        tex = new('ShaderNodeTexImage')
+        tex.image = bpy.data.images.load(str(work/(name+'-decoded.png')))
+        if name!='albedo':
+            tex.image.colorspace_settings.name='Non-Color'
+        textures[name] = tex
+    orm = new('ShaderNodeSeparateColor')
+    link(textures['orm'].outputs[0],orm.inputs[0])
+    mix = new('ShaderNodeMixRGB')
+    mix.blend_type='MULTIPLY'
+    mix.inputs[0].default_value=.7
+    link(textures['albedo'].outputs[0],mix.inputs[1])
+    link(orm.outputs[0],mix.inputs[2])
+    link(mix.outputs[0],bs.inputs['Base Color'])
+    link(orm.outputs[1],bs.inputs['Roughness'])
+    link(orm.outputs[2],bs.inputs['Metallic'])
+    nm = new('ShaderNodeNormalMap')
+    link(textures['normal'].outputs[0],nm.inputs['Color'])
+    link(nm.outputs[0],bs.inputs['Normal'])
+    coat = new('ShaderNodeSeparateColor')
+    link(textures['finish'].outputs[0],coat.inputs[0])
+    link(coat.outputs[1],bs.inputs['Coat Roughness'])
+    link(coat.outputs[2],next(s for s in bs.inputs if s.name.startswith('Anisotropic')))
+    if work!=DIST:
+        tangent=new('ShaderNodeTangent')
+        tangent.direction_type='UV_MAP'
+        link(tangent.outputs[0],bs.inputs['Tangent'])
+        for output,factor in [('Coat Weight',.12),('Thin Film Thickness',870)]:
+            mul=new('ShaderNodeMath')
+            mul.operation='MULTIPLY'
+            link(coat.outputs[0],mul.inputs[0])
+            mul.inputs[1].default_value=factor
+            link(mul.outputs[0],bs.inputs[output])
+        bs.inputs['Thin Film IOR'].default_value=1.4
+    else:
+        link(coat.outputs[0],bs.inputs['Coat Weight'])
+    return pbr,textures
 
-parts=[]
-for node in g['nodes']:
-    name=node['name']
-    def load(key,n,dtype='<f4'):
-        return np.fromfile(D/(name+'.'+key),dtype).reshape(-1,n)
-    def blender(a):
-        return (a[:,[0,2,1]]*[1,-1,1]).astype('f')
-    pos = blender(load('POSITION',3))
-    faces = load('indices',3,'<u4')
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(pos.tolist(),[],faces.tolist())
-    me.update()
-    me.polygons.foreach_set('use_smooth',np.ones(len(faces),bool))
-    me.normals_split_custom_set_from_vertices(blender(load('NORMAL',3)).tolist())
-    uv = load('TEXCOORD_0',2)
-    uv[:,1]=1-uv[:,1]
-    me.uv_layers.new().data.foreach_set('uv',uv[faces.ravel()].ravel())
-    ob = bpy.data.objects.new(name,me)
-    scene.collection.objects.link(ob)
-    ob.location=blender(np.array([node['translation']]))[0]
-    me.materials.append(pbr)
-    parts.append(ob)
+
+pbr,textures=decoded(module,D)
+parts=read_glb(module,pbr)
+frame=[]
+if powertrain:
+    for name in ('albedo','normal','orm','finish'):
+        data=Image.frombytes('RGBA',(4096,4096),(DIST/(name+'.rgba')).read_bytes())
+        data.convert('RGB').save(DIST/(name+'-decoded.png'))
+    frame_mat,_=decoded(CHASSIS,DIST)
+    frame=read_glb(CHASSIS,frame_mat)
+    fitment(frame,parts)
 
 floor,new,link,bs = material('Graphite sweep')
 bs.inputs['Base Color'].default_value=(.036,.042,.052,1)
@@ -130,7 +134,7 @@ ground=bpy.context.object
 ground.name=ground.data.name='Studio cyclorama'
 ground.data.materials.append(floor)
 # Temporary studio plinth beneath the isolated frame.
-ground.location.z = .255
+ground.location.z = .155 if powertrain else .255
 clay,new,link,bs = material('Wire on porcelain')
 wire = new('ShaderNodeWireframe')
 wire.use_pixel_size = True
@@ -170,6 +174,9 @@ def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
     scene.view_settings.exposure=0 if i in (2,5) else .42
     for o in parts:
         o.data.materials[0]=mat
+    for o in frame:
+        o.hide_render=i in (4,5)
+        o.data.materials[0]=overlay if i==2 else frame_mat
     ground.hide_render=i in (2,5)
     if i==5: scene.render.film_transparent=True
     camera.location=eye
@@ -183,13 +190,21 @@ def render(i,eye,focus,mat=pbr,lens=64,ortho=None):
         bpy.ops.render.render(write_still=True)
 
 # Blender -Y is the motorcycle's forward direction.
-render(0,(1.82,-1.49,1.40),(0,.168,.58))
-render(1,(-1.78,1.94,1.36),(0,.185,.575))
 ppm=663/1.377
-render(2,(-3,.085,.54),(0,.085,.54),overlay,ortho=720/ppm)
-render(3,(.55,.38,.57),(.106,.218,.449),lens=65)
-render(4,(-2.24,-.93,1.27),(0,.175,.58),clay)
-render(5,(2.3,.965,1.18),(0,.177,.565),diagnostic)
+if powertrain:
+    render(0,(-1.94,-1.32,1.28),(-.024,.174,.518))
+    render(1,(1.80,1.86,1.20),(0,.171,.51))
+    render(2,(-3,.085,.54),(0,.085,.54),overlay,ortho=720/ppm)
+    render(3,(-.965,-.22,.753),(-.081,-.104,.47),lens=55)
+    render(4,(2.17,-.90,1.24),(0,.108,.443),clay)
+    render(5,(-2.52,-.56,.95),(-.09,.201,.431),diagnostic)
+else:
+    render(0,(1.82,-1.49,1.40),(0,.168,.58))
+    render(1,(-1.78,1.94,1.36),(0,.185,.575))
+    render(2,(-3,.085,.54),(0,.085,.54),overlay,ortho=720/ppm)
+    render(3,(.55,.38,.57),(.106,.218,.449),lens=65)
+    render(4,(-2.24,-.93,1.27),(0,.175,.58),clay)
+    render(5,(2.3,.965,1.18),(0,.177,.565),diagnostic)
 if not all((D/(n+'.png')).exists() for n in names):
     raise SystemExit
 sheet=Image.new('RGB',(3840,2160),'#10151a')
@@ -197,11 +212,11 @@ draw=ImageDraw.Draw(sheet)
 def font(size,bold=False):
     return ImageFont.truetype('DejaVuSans'+('-Bold' if bold else '')+'.ttf',size)
 draw.text((48,30),'SPEED 400',font=font(50,True),fill='#f0f4f8')
-draw.text((423,41),'01    /    CHASSIS  +  FRAME',font=font(33),fill='#aec0cc')
-draw.text((3790,46),'1 377 mm   WHEELBASE      /      24.6°   RAKE      /      3   ASSEMBLIES',
+draw.text((423,41),'02    /    TR400  +  EXHAUST' if powertrain else '01    /    CHASSIS  +  FRAME',font=font(33),fill='#aec0cc')
+draw.text((3790,46),'398.15 cc     /     DOHC SINGLE     /     7   ASSEMBLIES' if powertrain else '1 377 mm   WHEELBASE      /      24.6°   RAKE      /      3   ASSEMBLIES',
           fill='#9cc2d0',font=font(23,True),anchor='ra')
 titles=['Front three-quarter','Rear three-quarter','Orthographic registration',
-        'Pivot and mounting hardware','Clay and wireframe','Roughness and metallic']
+        'TR Series badge and machined fins' if powertrain else 'Pivot and mounting hardware','Clay and wireframe','Roughness and metallic']
 for i,n in enumerate(names):
     x=32+(i%3)*1264
     y=120+(i//3)*1012
@@ -221,5 +236,5 @@ for i,n in enumerate(names):
     if i in (2,5):
         draw.text((x+1230,y+952),'35%   /   RIGHT' if i==2 else 'CYAN   R    /    WARM   M',
                   font=font(24),fill='#a6b8c7',anchor='ra')
-sheet.save(D/'preview.png' if preview else ROOT/'qa/01_chassis_frame_contact_sheet.png')
+sheet.save(D/'preview.png' if preview else ROOT/'qa'/(module+'_contact_sheet.png'))
 sheet.resize((1600,900),Image.Resampling.LANCZOS).save(D/'overview.png')
