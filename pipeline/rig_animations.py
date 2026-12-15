@@ -9,7 +9,7 @@ import numpy as np
 root = Path(__file__).resolve().parents[1]
 D = root/'pipeline/dist'
 module = os.getenv('ACTIVE_MODULE','01_chassis_frame')
-assert module in ('01_chassis_frame','02_powertrain_tr400','03_front_end_steering', '04_wheels_brakes_rear')
+assert module in ('01_chassis_frame','02_powertrain_tr400','03_front_end_steering', '04_wheels_brakes_rear', '05_bodywork_ergonomics')
 if module != '01_chassis_frame':
     D /= module
 file = root/'public/assets/models'/(module+'.glb')
@@ -47,7 +47,7 @@ for node in doc['nodes']:
             abs(size[1]-size[2])<.001 and size[0]<.012 and len(p)>95):
             for run in np.split(indices,np.where(np.diff(indices)>1)[0]+1):
                 releases.append([int(run[0]),int(run[-1]+1),int(np.sign(center[0]))])
-    assert releases or module in ('03_front_end_steering','04_wheels_brakes_rear')
+    assert releases or module in ('03_front_end_steering','04_wheels_brakes_rear', '05_bodywork_ergonomics')
     print(name,len(releases),'release ranges')
     rig[name] = dict(vertices=len(pos),release=releases)
 file.with_suffix('.rig.json').write_text(json.dumps(rig,separators=(',',':'))+'\n')

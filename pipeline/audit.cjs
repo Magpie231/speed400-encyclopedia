@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const { createHash } = require('node:crypto')
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
-const { id, model: path, textures, work, powertrain, front, wheels } = require('./asset.cjs')
+const { id, model: path, textures, work, powertrain, front, wheels, body } = require('./asset.cjs')
 fs.mkdirSync(work, { recursive: true })
 const src = fs.readFileSync(path)
 const end = 20 + src.readUInt32LE(12)
@@ -17,25 +17,27 @@ const expected = [
 ]
   .map((m) => m[1])
   .sort()
-assert.equal(expected.length, wheels ? 11 : powertrain || front ? 7 : 3)
-const children = front
-  ? {
-      SliderL: 'PART_SUSP_FRONT_FORK_USD_L',
-      SliderR: 'PART_SUSP_FRONT_FORK_USD_R',
-      DRL: 'PART_LIGHTING_HEADLIGHT_LED',
-      Lens: 'PART_LIGHTING_HEADLIGHT_LED',
-      Needle: 'PART_INSTRUMENTS_SPEEDO_LCD',
-      GaugeGlass: 'PART_INSTRUMENTS_SPEEDO_LCD',
-      LCD: 'PART_INSTRUMENTS_SPEEDO_LCD',
-    }
-  : wheels
+assert.equal(expected.length, body ? 5 : wheels ? 11 : powertrain || front ? 7 : 3)
+const children = body
+  ? { TailLens: 'PART_BODY_TAIL_TIDY_LED', TailGuide: 'PART_BODY_TAIL_TIDY_LED' }
+  : front
     ? {
-        DamperRod: 'PART_SUSP_REAR_MONOSHOCK',
-        Coil: 'PART_SUSP_REAR_MONOSHOCK',
-        Countershaft: 'PART_DRIVE_CHAIN_SPROCKET',
-        RollerChain: 'PART_DRIVE_CHAIN_SPROCKET',
+        SliderL: 'PART_SUSP_FRONT_FORK_USD_L',
+        SliderR: 'PART_SUSP_FRONT_FORK_USD_R',
+        DRL: 'PART_LIGHTING_HEADLIGHT_LED',
+        Lens: 'PART_LIGHTING_HEADLIGHT_LED',
+        Needle: 'PART_INSTRUMENTS_SPEEDO_LCD',
+        GaugeGlass: 'PART_INSTRUMENTS_SPEEDO_LCD',
+        LCD: 'PART_INSTRUMENTS_SPEEDO_LCD',
       }
-    : {}
+    : wheels
+      ? {
+          DamperRod: 'PART_SUSP_REAR_MONOSHOCK',
+          Coil: 'PART_SUSP_REAR_MONOSHOCK',
+          Countershaft: 'PART_DRIVE_CHAIN_SPROCKET',
+          RollerChain: 'PART_DRIVE_CHAIN_SPROCKET',
+        }
+      : {}
 const names = [...expected, ...Object.keys(children)].sort()
 assert.deepEqual(g.nodes.map((x) => x.name).sort(), names)
 assert.deepEqual(g.meshes.map((x) => x.name).sort(), names)
@@ -137,6 +139,15 @@ async function audit() {
       m.destroy(values)
     }
     const pos = arrays.POSITION
+    if (body && node.name === 'PART_BODY_SEAT_RIBBED') {
+      let crown = -Infinity
+      for (let i = 0; i < pos.length; i += 3) {
+        if (Math.abs(pos[i] + world[0]) < 0.016 && Math.abs(pos[i + 2] + world[2] + 0.335) < 0.024)
+          crown = Math.max(crown, pos[i + 1] + world[1])
+      }
+      near([crown], [0.79], 0.0005)
+      console.log('Rider seat height', crown)
+    }
     if (node.name === 'RollerChain') {
       assert.equal(node.extras.links, 104)
       assert.deepEqual(
